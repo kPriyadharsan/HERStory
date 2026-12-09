@@ -2,15 +2,18 @@ import { env } from '../config/env.js';
 import { getDatabaseStatus } from '../config/db.js';
 
 export function getHealth(_req, res) {
-  res.status(200).json({
-    success: true,
+  const database = getDatabaseStatus();
+  const isHealthy = database.connected;
+
+  res.status(isHealthy ? 200 : 503).json({
+    success: isHealthy,
     data: {
-      status: 'ok',
+      status: isHealthy ? 'ok' : 'degraded',
       service: 'ourstory-studio-api',
       environment: env.nodeEnv,
       uptimeSeconds: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),
-      database: getDatabaseStatus(),
+      database,
     },
   });
 }

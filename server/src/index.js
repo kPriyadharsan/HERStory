@@ -1,9 +1,13 @@
 import { env } from './config/env.js';
-import { connectDatabase, disconnectDatabase } from './config/db.js';
+import { connectDatabase, disconnectDatabase, redactMongoUri } from './config/db.js';
+import { Asset } from './models/Asset.js';
+import { Experience } from './models/Experience.js';
+import { User } from './models/User.js';
 import { createApp } from './app.js';
 
 async function startServer() {
   await connectDatabase();
+  await Promise.all([User.init(), Experience.init(), Asset.init()]);
 
   const app = createApp();
   const server = app.listen(env.port, () => {
@@ -12,10 +16,16 @@ async function startServer() {
     );
   });
 
+  server.on('error', async (err) => {
+    console.error('[server] HTTP server error:', err?.message || err);
+    await disconnectDatabase().catch(() => {});
+    process.exit(1);
+  });
+
   const shutdown = async (signal) => {
     console.log(`[server] ${signal} received. Shutting down gracefully...`);
     server.close(async () => {
-      await disconnectDatabase();
+      await disconnectDatabase().catch(() => {});
       process.exit(0);
     });
   };
@@ -25,6 +35,6 @@ async function startServer() {
 }
 
 startServer().catch((err) => {
-  console.error('[server] Fatal startup error:', err);
+  console.error('[server] Fatal startup error:', redactMongoUri(err?.message || String(err)));
   process.exit(1);
 });
