@@ -18,6 +18,7 @@ export function MenuDrawer({
   onClose,
   onSelectHero,
   onSelectChapter,
+  onSelectEnding,
   onOpenAllLooks,
   onReplayIntro,
 }) {
@@ -170,6 +171,11 @@ export function MenuDrawer({
     onClose?.();
   };
 
+  const handleSelectEnding = () => {
+    onSelectEnding?.();
+    onClose?.();
+  };
+
   const handleSelectChapter = (idx) => {
     onSelectChapter?.(idx);
     onClose?.();
@@ -261,7 +267,7 @@ export function MenuDrawer({
           </div>
 
           {/* Primary Actions */}
-          <div data-drawer-item className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div data-drawer-item className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <button
               type="button"
               onClick={handleSelectHero}
@@ -320,6 +326,25 @@ export function MenuDrawer({
             >
               {replayLabel}
             </button>
+
+            {typeof onSelectEnding === 'function' ? (
+              <button
+                type="button"
+                onClick={handleSelectEnding}
+                style={{
+                  borderColor: 'var(--color-border-subtle, rgba(255, 255, 255, 0.10))',
+                  color: 'var(--exp-text-primary, #F5F3EE)',
+                }}
+                className={cn(
+                  'px-3.5 py-2.5 border text-center font-ui text-[11px] uppercase tracking-[0.18em]',
+                  'transition-colors duration-200 cursor-pointer',
+                  'hover:border-[var(--exp-accent,#F5E027)] hover:text-[var(--exp-accent,#F5E027)]',
+                  'focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--exp-accent,#F5E027)]'
+                )}
+              >
+                Finale
+              </button>
+            ) : null}
           </div>
 
           {/* Chapter List */}

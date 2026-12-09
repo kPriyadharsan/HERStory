@@ -263,6 +263,10 @@ function buildDefaultExperience(overrides = {}) {
       secondaryCtaText: 'All Chapters',
       secondaryCtaMode: 'chapters',
       secondaryCtaUrl: '',
+      letterTitle: 'A Keepsake Note',
+      letterBody:
+        'Use this space for an extended personal letter, surprise message, or dedication revealed on demand.',
+      backToStartLabel: 'Back to Start',
       showDockedThumbnails: true,
     },
     publishing: {

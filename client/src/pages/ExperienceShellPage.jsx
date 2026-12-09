@@ -9,6 +9,7 @@ import { PreloaderScreen } from '../features/experience/components/PreloaderScre
 import { resolveThemeSettings } from '../features/experience/experienceUtils.js';
 import { useAssetPreloader } from '../hooks/useAssetPreloader.js';
 import { useAudioPlayer } from '../hooks/useAudioPlayer.js';
+import { useExperienceController } from '../hooks/useExperienceController.js';
 
 export function ExperienceShellPage({
   experience: propExperience,
@@ -32,7 +33,21 @@ export function ExperienceShellPage({
     [experience]
   );
 
-  const [activeChapterIndex, setActiveChapterIndex] = useState(null);
+  const {
+    stage,
+    activeChapterIndex,
+    activeTransition,
+    isTransitioning,
+    goToHero,
+    goToChapter,
+    goToEnding,
+    goToNext,
+    goToPrev,
+    replayStory,
+    handleTransitionMidpoint,
+    handleTransitionComplete,
+  } = useExperienceController({ experience, chapters });
+
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAllLooksOpen, setIsAllLooksOpen] = useState(false);
   const [showPreloader, setShowPreloader] = useState(
@@ -47,6 +62,7 @@ export function ExperienceShellPage({
   const audioState = useAudioPlayer(experience?.audio, assetRegistry);
 
   const activeChapter =
+    stage === 'chapter' &&
     Number.isInteger(activeChapterIndex) &&
     activeChapterIndex >= 0 &&
     activeChapterIndex < chapters.length
@@ -59,26 +75,27 @@ export function ExperienceShellPage({
   );
 
   const handleSelectHero = useCallback(() => {
-    setActiveChapterIndex(null);
     setIsAllLooksOpen(false);
     setIsMenuOpen(false);
-  }, []);
+    goToHero();
+  }, [goToHero]);
+
+  const handleHeroBandEnter = useCallback(
+    (nextIndex) => {
+      goToChapter(nextIndex, { alreadySwapped: true });
+    },
+    [goToChapter]
+  );
 
   const handleSelectChapter = useCallback(
     (nextIndex) => {
       if (nextIndex === null) {
-        setActiveChapterIndex(null);
+        goToHero();
         return;
       }
-      if (
-        Number.isInteger(nextIndex) &&
-        nextIndex >= 0 &&
-        nextIndex < chapters.length
-      ) {
-        setActiveChapterIndex(nextIndex);
-      }
+      goToChapter(nextIndex);
     },
-    [chapters.length]
+    [goToChapter, goToHero]
   );
 
   const handleToggleMenu = useCallback(() => {
@@ -98,10 +115,10 @@ export function ExperienceShellPage({
   const handleReplayIntro = useCallback(() => {
     setIsMenuOpen(false);
     setIsAllLooksOpen(false);
-    setActiveChapterIndex(null);
+    goToHero({ transitionType: 'none' });
     setShowPreloader(true);
     restart();
-  }, [restart]);
+  }, [goToHero, restart]);
 
   const handlePreloaderExitComplete = useCallback(() => {
     setShowPreloader(false);
@@ -125,28 +142,36 @@ export function ExperienceShellPage({
         return;
       }
 
-      if (isMenuOpen || isAllLooksOpen || showPreloader || chapters.length === 0) {
+      if (
+        isMenuOpen ||
+        isAllLooksOpen ||
+        showPreloader ||
+        isTransitioning ||
+        chapters.length === 0
+      ) {
         return;
       }
 
       if (event.key === 'ArrowRight') {
         event.preventDefault();
-        setActiveChapterIndex((prev) => {
-          if (prev === null) return 0;
-          return prev < chapters.length - 1 ? prev + 1 : prev;
-        });
+        goToNext();
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
-        setActiveChapterIndex((prev) => {
-          if (prev === null) return null;
-          return prev > 0 ? prev - 1 : null;
-        });
+        goToPrev();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [chapters.length, isAllLooksOpen, isMenuOpen, showPreloader]);
+  }, [
+    chapters.length,
+    goToNext,
+    goToPrev,
+    isAllLooksOpen,
+    isMenuOpen,
+    isTransitioning,
+    showPreloader,
+  ]);
 
   return (
     <div
@@ -172,13 +197,21 @@ export function ExperienceShellPage({
       <GlobalStage
         experience={experience}
         chapters={chapters}
+        stage={stage}
         activeChapterIndex={activeChapterIndex}
         themeSettings={themeSettings}
         assetRegistry={assetRegistry}
         animateHeroEntrance={!showPreloader}
         overlaysOpen={isMenuOpen || isAllLooksOpen || showPreloader}
+        activeTransition={activeTransition}
+        onTransitionMidpoint={handleTransitionMidpoint}
+        onTransitionComplete={handleTransitionComplete}
+        onHeroBandEnter={handleHeroBandEnter}
         onSelectChapter={handleSelectChapter}
+        onNextChapter={goToNext}
+        onPrevChapter={goToPrev}
         onSelectHero={handleSelectHero}
+        onReplay={replayStory}
         onOpenAllLooks={() => setIsAllLooksOpen(true)}
       >
         <AllLooksOverlay
@@ -201,6 +234,7 @@ export function ExperienceShellPage({
         onClose={() => setIsMenuOpen(false)}
         onSelectHero={handleSelectHero}
         onSelectChapter={handleSelectChapter}
+        onSelectEnding={() => goToEnding()}
         onOpenAllLooks={() => setIsAllLooksOpen(true)}
         onReplayIntro={handleReplayIntro}
       />

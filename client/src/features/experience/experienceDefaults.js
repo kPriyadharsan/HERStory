@@ -141,6 +141,9 @@ export function createDefaultEnding(overrides = {}) {
     secondaryCtaText: 'Browse Chapters',
     secondaryCtaMode: 'chapters',
     secondaryCtaUrl: '',
+    letterTitle: 'A Personal Note',
+    letterBody: '',
+    backToStartLabel: 'Back to Start',
     showDockedThumbnails: true,
     ...(overrides && typeof overrides === 'object' ? overrides : {}),
   };

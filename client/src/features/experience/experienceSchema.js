@@ -36,6 +36,8 @@ export const TRANSITION_TYPES = Object.freeze([
   'slice-wipe',
   'band-docking',
   'crossfade',
+  'zoom',
+  'none',
 ]);
 
 export const CHAPTER_TRANSITIONS = Object.freeze([
@@ -44,6 +46,8 @@ export const CHAPTER_TRANSITIONS = Object.freeze([
   'eyelid-shutter',
   'slice-wipe',
   'crossfade',
+  'zoom',
+  'none',
 ]);
 
 export const SIGNATURE_TRANSITION_SEQUENCE = Object.freeze([
@@ -110,7 +114,7 @@ export const HERO_LAYOUTS = Object.freeze(['horizontal-bands']);
 
 export const PUBLISHING_STATUSES = Object.freeze(['draft', 'published']);
 
-export const SECONDARY_CTA_MODES = Object.freeze(['chapters', 'external', 'none']);
+export const SECONDARY_CTA_MODES = Object.freeze(['chapters', 'letter', 'external', 'none']);
 
 export const RESERVED_SLUGS = Object.freeze([
   'api',
@@ -291,6 +295,9 @@ export const EXPERIENCE_SCHEMA = Object.freeze({
     secondaryCtaText: { type: 'string', required: false, default: 'Explore Chapters' },
     secondaryCtaMode: { type: 'enum', values: SECONDARY_CTA_MODES, default: 'chapters' },
     secondaryCtaUrl: { type: 'string', required: false, default: '' },
+    letterTitle: { type: 'string', required: false, default: 'A Personal Note' },
+    letterBody: { type: 'string', required: false, default: '' },
+    backToStartLabel: { type: 'string', required: false, default: 'Back to Start' },
     showDockedThumbnails: { type: 'boolean', default: true },
   }),
   publishing: Object.freeze({

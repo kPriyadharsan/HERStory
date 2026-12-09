@@ -56,12 +56,17 @@ export function ChapterStage({
   chapterIndex = 0,
   assetRegistry = {},
   overlaysOpen = false,
+  isTransitioning = false,
   onSelectChapter,
+  onNextChapter,
+  onPrevChapter,
   onSelectHero,
 }) {
   const stageRef = useRef(null);
   const mediaZoomRef = useRef(null);
   const overlayTitleRef = useRef(null);
+  const wheelCooldownRef = useRef(0);
+  const touchStartYRef = useRef(null);
 
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
   const [naturalSize, setNaturalSize] = useState(null);
@@ -220,6 +225,30 @@ export function ChapterStage({
     return () => window.clearTimeout(timer);
   }, [assetRegistry, chapterIndex, chapters]);
 
+  // Wheel & touch swipe navigation between chapters / end card (protected by isTransitioning)
+  useEffect(() => {
+    if (typeof window === 'undefined' || overlaysOpen || isGalleryOpen || isTransitioning) {
+      return undefined;
+    }
+
+    const handleWheel = (event) => {
+      if (isTransitioning || overlaysOpen || isGalleryOpen) return;
+      const now = Date.now();
+      if (now - wheelCooldownRef.current < 450) return;
+
+      if (event.deltaY > 36) {
+        wheelCooldownRef.current = now;
+        onNextChapter?.();
+      } else if (event.deltaY < -36) {
+        wheelCooldownRef.current = now;
+        onPrevChapter?.();
+      }
+    };
+
+    window.addEventListener('wheel', handleWheel, { passive: true });
+    return () => window.removeEventListener('wheel', handleWheel);
+  }, [isGalleryOpen, isTransitioning, onNextChapter, onPrevChapter, overlaysOpen]);
+
   const mediaBounds = useMemo(
     () =>
       computeRenderedMediaBounds(
@@ -239,6 +268,27 @@ export function ChapterStage({
       aria-label={`Chapter ${chapter.romanNumeral}: ${chapter.title}`}
       data-testid="chapter-stage"
       style={themeSettings.cssVariables}
+      onTouchStart={(event) => {
+        if (event.touches?.length === 1) {
+          touchStartYRef.current = event.touches[0].clientY;
+        }
+      }}
+      onTouchEnd={(event) => {
+        if (isTransitioning || overlaysOpen || isGalleryOpen || touchStartYRef.current === null) {
+          touchStartYRef.current = null;
+          return;
+        }
+        const endY = event.changedTouches?.[0]?.clientY;
+        if (typeof endY === 'number') {
+          const deltaY = touchStartYRef.current - endY;
+          if (deltaY > 52) {
+            onNextChapter?.();
+          } else if (deltaY < -52) {
+            onPrevChapter?.();
+          }
+        }
+        touchStartYRef.current = null;
+      }}
       className="relative w-full h-full overflow-hidden bg-[#080808]"
     >
       {/* Full-bleed Chapter Background Media */}
@@ -319,10 +369,18 @@ export function ChapterStage({
         onOpenGallery={() => setIsGalleryOpen(true)}
         onSelectChapter={onSelectChapter}
         onPrev={() => {
-          if (chapterIndex > 0) onSelectChapter?.(chapterIndex - 1);
+          if (typeof onPrevChapter === 'function') {
+            onPrevChapter();
+          } else if (chapterIndex > 0) {
+            onSelectChapter?.(chapterIndex - 1);
+          }
         }}
         onNext={() => {
-          if (chapterIndex < chapters.length - 1) onSelectChapter?.(chapterIndex + 1);
+          if (typeof onNextChapter === 'function') {
+            onNextChapter();
+          } else if (chapterIndex < chapters.length - 1) {
+            onSelectChapter?.(chapterIndex + 1);
+          }
         }}
         onSelectHero={onSelectHero}
       />

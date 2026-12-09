@@ -166,12 +166,12 @@ export function ChapterHud({
 
               <button
                 type="button"
-                disabled={chapterIndex >= totalChapters - 1}
+                disabled={!onNext}
                 onClick={onNext}
                 style={{ backgroundColor: accentColor }}
                 className="px-3.5 py-1.5 font-ui text-[10px] uppercase tracking-[0.16em] text-[#080808] font-semibold disabled:opacity-35 disabled:cursor-not-allowed hover:opacity-90 transition-opacity cursor-pointer"
               >
-                Next
+                {chapterIndex >= totalChapters - 1 ? 'Finale' : 'Next'}
               </button>
             </div>
           </div>
