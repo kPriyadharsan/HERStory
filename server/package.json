@@ -1,0 +1,24 @@
+{
+  "name": "ourstory-studio-server",
+  "version": "1.0.0",
+  "description": "Backend API for OurStory Studio romantic experience platform",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "mongoose": "^8.10.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.20.1",
+    "eslint": "^9.20.1",
+    "globals": "^15.15.0"
+  }
+}

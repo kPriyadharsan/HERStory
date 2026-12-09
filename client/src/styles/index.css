@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+:root {
+  --color-obsidian: #080808;
+  --color-surface: #0d0d0f;
+  --color-accent: #f5e027;
+  --color-text-primary: #f5f3ee;
+  --color-text-secondary: #8e8c88;
+  --color-border-hairline: rgba(245, 243, 238, 0.12);
+
+  --font-display: 'Anton', 'Oswald', sans-serif;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-obsidian);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-serif-editorial {
+  font-family: var(--font-serif);
+}
+
+.font-ui {
+  font-family: var(--font-sans);
+}
