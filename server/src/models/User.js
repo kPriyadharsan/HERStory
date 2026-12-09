@@ -29,6 +29,11 @@ const userSchema = new mongoose.Schema(
       default: 0,
       select: false,
     },
+    role: {
+      type: String,
+      enum: ['user', 'admin'],
+      default: 'user',
+    },
   },
   {
     timestamps: true,
@@ -41,6 +46,7 @@ userSchema.methods.toPublicJSON = function toPublicJSON() {
     id: this._id.toString(),
     name: this.name,
     email: this.email,
+    role: this.role || 'user',
     createdAt: this.createdAt,
     updatedAt: this.updatedAt,
   };

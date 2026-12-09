@@ -30,10 +30,27 @@ export function signAuthToken(user) {
     {
       sub: user._id.toString(),
       tv: user.tokenVersion ?? 0,
+      role: user.role || 'user',
     },
     env.jwtSecret,
     { expiresIn: env.jwtExpiresIn }
   );
+}
+
+function withAdminCapability(publicUser) {
+  const isPersistedAdmin = publicUser.role === 'admin';
+  const devOverrideActive = !env.isProduction && env.devAdminAccess;
+  return {
+    ...publicUser,
+    adminAccess: {
+      allowed: isPersistedAdmin || devOverrideActive,
+      mode: isPersistedAdmin
+        ? 'persisted-admin'
+        : devOverrideActive
+          ? 'dev-override'
+          : 'none',
+    },
+  };
 }
 
 export async function registerUser({ name, email, password }) {
@@ -48,11 +65,12 @@ export async function registerUser({ name, email, password }) {
     email,
     passwordHash,
     tokenVersion: 0,
+    role: 'user',
   });
 
   const token = signAuthToken(user);
   return {
-    user: user.toPublicJSON(),
+    user: withAdminCapability(user.toPublicJSON()),
     token,
   };
 }
@@ -70,7 +88,7 @@ export async function loginUser({ email, password }) {
 
   const token = signAuthToken(user);
   return {
-    user: user.toPublicJSON(),
+    user: withAdminCapability(user.toPublicJSON()),
     token,
   };
 }
@@ -113,5 +131,25 @@ export async function verifySessionToken(token) {
     throw new ApiError(401, 'Session has been logged out.', 'SESSION_REVOKED');
   }
 
-  return user.toPublicJSON();
+  return withAdminCapability(user.toPublicJSON());
+}
+
+export function verifySessionJwtOnly(token) {
+  if (!token) {
+    throw new ApiError(401, 'Authentication required.', 'UNAUTHORIZED');
+  }
+  let payload;
+  try {
+    payload = jwt.verify(token, env.jwtSecret);
+  } catch {
+    throw new ApiError(401, 'Invalid or expired authentication session.', 'INVALID_TOKEN');
+  }
+  if (!payload?.sub) {
+    throw new ApiError(401, 'Invalid authentication payload.', 'INVALID_TOKEN');
+  }
+  const role = payload.role === 'admin' ? 'admin' : 'user';
+  return withAdminCapability({
+    id: String(payload.sub),
+    role,
+  });
 }

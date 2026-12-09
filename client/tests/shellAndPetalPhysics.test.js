@@ -228,11 +228,30 @@ describe('Global Shell, Preloader & Persistent PetalCanvas Verification', () => 
     assert.equal(ch1Html.includes('lg:col-start-2 lg:col-span-2 lg:items-end lg:text-right'), false);
 
     // Chapter III: bottom-center overlay + right-shifted caption + gallery badge
+    const ch3WithGallery = {
+      ...exp.chapters[2],
+      gallery: [
+        {
+          id: 'gal-test-1',
+          kind: 'image',
+          format: 'jpg',
+          url: 'https://res.cloudinary.com/demo/image/upload/v1/gal-1.jpg',
+          alt: 'Look III companion I',
+        },
+        {
+          id: 'gal-test-2',
+          kind: 'image',
+          format: 'jpg',
+          url: 'https://res.cloudinary.com/demo/image/upload/v1/gal-2.jpg',
+          alt: 'Look III companion II',
+        },
+      ],
+    };
     const ch3Html = renderToStaticMarkup(
       createElement(chapterStageMod.ChapterStage, {
         experience: exp,
         chapters: exp.chapters,
-        chapter: exp.chapters[2],
+        chapter: ch3WithGallery,
         chapterIndex: 2,
       })
     );
@@ -328,7 +347,7 @@ describe('Global Shell, Preloader & Persistent PetalCanvas Verification', () => 
       })
     );
     assert.ok(dockHtml.includes('gap-0'));
-    assert.equal(dockHtml.match(/bg-\[#0D0D0F\]/g)?.length, 5);
+    assert.equal(dockHtml.match(/relative flex-1 min-h-0 overflow-hidden bg-\[#0D0D0F\]/g)?.length, 5);
 
     // EndCardStage: docking transition hides real dock target until handoff
     const endDockingHtml = renderToStaticMarkup(

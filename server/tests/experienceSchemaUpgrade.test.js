@@ -104,7 +104,7 @@ describe('Server Experience Schema Upgrade & Backward Compatibility Suite', () =
       assert.equal(ch.petals.speed, CHAPTER_PETAL_DEFAULTS[idx].speed);
     });
 
-    // Update with HER preset ending + digitals + local static media path
+    // Update with HER preset ending + digitals + cleared placeholder media (no local media defaults)
     const updateRes = await requestJson(baseUrl, `/api/experiences/${exp._id}`, {
       method: 'PUT',
       cookie,
@@ -120,7 +120,7 @@ describe('Server Experience Schema Upgrade & Backward Compatibility Suite', () =
     assert.equal(updated.ending.headlineLine2Prefix, 'One ');
     assert.equal(updated.ending.accentWord, 'her.');
     assert.equal(updated.ending.digitals.length, 5);
-    assert.equal(updated.chapters[0].primaryMedia.url, '/media/dawn.mp4');
+    assert.equal(updated.chapters[0].primaryMedia.url, '');
     assert.deepEqual(updated.chapters[0].microSpecs, ['IVORY ORGANZA', 'SUNRISE LIGHT', 'JASMINE']);
     assert.equal(updated.chapters[3].petals.enabled, false);
   });

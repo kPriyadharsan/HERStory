@@ -109,3 +109,20 @@ export const unlockPublicExperience = asyncHandler(async (req, res) => {
     },
   });
 });
+
+export const getFeaturedPublicExperience = asyncHandler(async (_req, res) => {
+  const doc = await Experience.findOne({
+    status: 'published',
+    'privacy.isPublic': true,
+    'privacy.passcodeProtected': { $ne: true },
+  })
+    .sort({ updatedAt: -1 })
+    .lean();
+
+  res.status(200).json({
+    success: true,
+    data: {
+      experience: doc ? sanitizePublicExperience(doc) : null,
+    },
+  });
+});

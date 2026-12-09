@@ -88,6 +88,11 @@ const assetSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    chapterId: {
+      type: String,
+      trim: true,
+      default: '',
+    },
   },
   {
     timestamps: true,
@@ -97,6 +102,7 @@ const assetSchema = new mongoose.Schema(
 
 assetSchema.index({ ownerId: 1, experienceId: 1, createdAt: -1 });
 assetSchema.index({ experienceId: 1, publicId: 1 });
+assetSchema.index({ experienceId: 1, chapterId: 1 });
 assetSchema.index({ publicId: 1 }, { sparse: true });
 
 export const Asset = mongoose.models.Asset || mongoose.model('Asset', assetSchema);

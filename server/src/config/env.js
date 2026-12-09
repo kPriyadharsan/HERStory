@@ -45,6 +45,11 @@ const isPlaceholderSecret =
 const nodeEnv = process.env.NODE_ENV || 'development';
 const isProduction = nodeEnv === 'production';
 
+// Development-only admin override: NEVER active when NODE_ENV === 'production'
+const rawDevAdminAccess =
+  String(process.env.DEV_ADMIN_ACCESS || '').trim().toLowerCase() === 'true';
+const devAdminAccess = !isProduction && rawDevAdminAccess;
+
 if (isProduction && isPlaceholderSecret) {
   throw new Error('JWT_SECRET must be set to a strong secret in production.');
 }
@@ -72,6 +77,7 @@ const isCloudinaryConfigured = Boolean(
 export const env = {
   nodeEnv,
   isProduction,
+  devAdminAccess,
   port: Number(process.env.PORT) || 5000,
   mongodbUri: process.env.MONGODB_URI?.trim() || '',
   clientOrigins: parseOrigins(process.env.CLIENT_ORIGIN),
@@ -89,5 +95,12 @@ export const env = {
     imageBytes: parsePositiveInt(process.env.MAX_IMAGE_BYTES, 15 * 1024 * 1024),
     videoBytes: parsePositiveInt(process.env.MAX_VIDEO_BYTES, 100 * 1024 * 1024),
     audioBytes: parsePositiveInt(process.env.MAX_AUDIO_BYTES, 25 * 1024 * 1024),
+  },
+  adminUploadLimits: {
+    maxVideoBytes: parsePositiveInt(process.env.ADMIN_MAX_VIDEO_BYTES, 20 * 1024 * 1024),
+    maxVideoDurationSeconds: parsePositiveInt(
+      process.env.ADMIN_MAX_VIDEO_DURATION_SECONDS,
+      15
+    ),
   },
 };

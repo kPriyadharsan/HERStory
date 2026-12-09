@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AdminRoute } from './components/AdminRoute.jsx';
 import { ProtectedRoute } from './components/ProtectedRoute.jsx';
 import { AppProvider } from './contexts/AppContext.jsx';
 import { AuthProvider } from './contexts/AuthContext.jsx';
@@ -8,6 +9,7 @@ const HomePage = lazy(() => import('./pages/HomePage.jsx'));
 const AuthPage = lazy(() => import('./pages/AuthPage.jsx'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'));
 const StudioPage = lazy(() => import('./pages/StudioPage.jsx'));
+const AdminConfigPage = lazy(() => import('./pages/AdminConfigPage.jsx'));
 const PreviewExperiencePage = lazy(() => import('./pages/PreviewExperiencePage.jsx'));
 const PublicExperiencePage = lazy(() => import('./pages/PublicExperiencePage.jsx'));
 const ExperienceShellPage = lazy(() => import('./pages/ExperienceShellPage.jsx'));
@@ -53,6 +55,14 @@ export default function App() {
                   <ProtectedRoute>
                     <StudioPage />
                   </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/config"
+                element={
+                  <AdminRoute>
+                    <AdminConfigPage />
+                  </AdminRoute>
                 }
               />
               <Route

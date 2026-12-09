@@ -47,3 +47,8 @@ export async function unlockPublicExperience(slug, passcode) {
   );
   return response.data;
 }
+
+export async function getFeaturedPublicExperience() {
+  const response = await apiClient.get('/public/featured');
+  return response.data;
+}

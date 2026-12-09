@@ -205,4 +205,73 @@ export async function destroyCloudinaryAsset(publicId, resourceType = 'image') {
   }
 }
 
+export async function pingCloudinaryAccount() {
+  if (!isCloudinaryConfigured()) {
+    return {
+      status: 'unconfigured',
+      connected: false,
+      message: 'Cloudinary environment variables are not configured.',
+    };
+  }
+
+  try {
+    const result = await cloudinary.api.ping();
+    if (result?.status === 'ok') {
+      return {
+        status: 'connected',
+        connected: true,
+        message: 'Cloudinary API authenticated.',
+      };
+    }
+    return {
+      status: 'error',
+      connected: false,
+      message: `Unexpected Cloudinary ping status: ${result?.status || 'unknown'}.`,
+    };
+  } catch (err) {
+    const normalized = normalizeCloudinaryError(
+      err,
+      'Cloudinary ping failed.',
+      'CLOUDINARY_PING_FAILED'
+    );
+    const status =
+      normalized.code === 'CLOUDINARY_AUTH_ERROR'
+        ? 'auth_failed'
+        : normalized.code === 'CLOUDINARY_UNREACHABLE'
+          ? 'unreachable'
+          : 'error';
+    return {
+      status,
+      connected: false,
+      code: normalized.code,
+      message: normalized.message,
+    };
+  }
+}
+
+export async function fetchCloudinaryVideoResource(publicId) {
+  if (!publicId) {
+    throw new ApiError(400, 'Cloudinary publicId is required.', 'MISSING_PUBLIC_ID');
+  }
+  if (!isCloudinaryConfigured()) {
+    throw new ApiError(
+      503,
+      'Cloudinary credentials are not configured on the server.',
+      'CLOUDINARY_NOT_CONFIGURED'
+    );
+  }
+
+  try {
+    return await cloudinary.api.resource(publicId, {
+      resource_type: 'video',
+    });
+  } catch (err) {
+    throw normalizeCloudinaryError(
+      err,
+      'Failed to verify uploaded video resource with Cloudinary API.',
+      'CLOUDINARY_RESOURCE_VERIFY_FAILED'
+    );
+  }
+}
+
 export { cloudinary };

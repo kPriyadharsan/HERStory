@@ -1,8 +1,9 @@
-import { Check, Copy, ExternalLink, Film, LogOut, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, Copy, ExternalLink, Film, LogOut, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { MediaRenderer } from '../features/media/MediaRenderer.jsx';
 import { useAuth } from '../hooks/useAuth.js';
+import { isUserAdminAllowed } from '../services/adminService.js';
 import {
   createExperience,
   deleteExperience,
@@ -158,6 +159,15 @@ export function DashboardPage() {
         </div>
 
         <div className="flex items-center gap-4">
+          {isUserAdminAllowed(user) && (
+            <Link
+              to="/admin/config"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#F5E027]/45 bg-[#F5E027]/10 font-ui text-[10px] uppercase tracking-[0.18em] text-[#F5E027] hover:bg-[#F5E027] hover:text-[#080808] transition-colors"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Admin Config</span>
+            </Link>
+          )}
           <div className="hidden md:block text-right">
             <p className="font-ui text-xs text-[#F5F3EE]">{user?.name}</p>
             <p className="font-ui text-[10px] text-[#8E8C88]">{user?.email}</p>
