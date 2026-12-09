@@ -1,0 +1,259 @@
+import { DESIGN_TOKENS } from '../../data/designTokens.js';
+import {
+  ASSET_KINDS,
+  BUTTON_STYLES,
+  CHAPTER_LIMITS,
+  CHAPTER_TRANSITIONS,
+  MEDIA_TYPES,
+  ROMAN_NUMERALS,
+} from './experienceSchema.js';
+
+/**
+ * Generates a unique identifier using crypto.randomUUID when available,
+ * falling back to a timestamp + pseudo-random suffix.
+ */
+export function generateId(prefix = 'id') {
+  const safePrefix = typeof prefix === 'string' && prefix.trim() ? prefix.trim() : 'id';
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return `${safePrefix}-${globalThis.crypto.randomUUID()}`;
+  }
+  const timePart = Date.now().toString(36);
+  const randomPart = Math.random().toString(36).slice(2, 10);
+  return `${safePrefix}-${timePart}-${randomPart}`;
+}
+
+export function createMediaRef(overrides = {}) {
+  const source = overrides && typeof overrides === 'object' ? overrides : {};
+  const kind = source.kind || ASSET_KINDS.IMAGE;
+  const defaultFormat =
+    kind === ASSET_KINDS.VIDEO ? 'mp4' : kind === ASSET_KINDS.AUDIO ? 'mp3' : 'jpg';
+
+  return {
+    assetId: source.assetId ?? '',
+    kind,
+    format: source.format ?? defaultFormat,
+    url: source.url ?? '',
+    alt: source.alt ?? '',
+    objectFit: source.objectFit ?? 'cover',
+    objectPosition: source.objectPosition ?? 'center',
+    posterAssetId: source.posterAssetId ?? '',
+    posterUrl: source.posterUrl ?? '',
+  };
+}
+
+export function createDefaultTheme(overrides = {}) {
+  return {
+    mainBackground: DESIGN_TOKENS.colors.obsidian,
+    surfaceColor: DESIGN_TOKENS.colors.surface,
+    accentColor: DESIGN_TOKENS.colors.accentYellow,
+    headingFont: DESIGN_TOKENS.fonts.display[0],
+    captionFont: DESIGN_TOKENS.fonts.serif[0],
+    interfaceFont: DESIGN_TOKENS.fonts.sans[0],
+    petalColor: DESIGN_TOKENS.colors.accentYellow,
+    textPrimary: DESIGN_TOKENS.colors.textPrimary,
+    textSecondary: DESIGN_TOKENS.colors.textSecondary,
+    buttonStyle: BUTTON_STYLES[0],
+    ...(overrides && typeof overrides === 'object' ? overrides : {}),
+  };
+}
+
+export function createDefaultNavigation(overrides = {}) {
+  return {
+    enabled: true,
+    showRomanNumerals: true,
+    showAudioToggle: true,
+    showMenuButton: true,
+    itemsFromChapters: true,
+    ...(overrides && typeof overrides === 'object' ? overrides : {}),
+  };
+}
+
+export function createDefaultHero(overrides = {}) {
+  return {
+    enabled: true,
+    layout: 'horizontal-bands',
+    expandedBandRatio: 0.56,
+    displayTitle: 'OUR STORY',
+    subtitle: 'An interactive editorial film in chapters',
+    enterLabel: 'Enter Experience',
+    ...(overrides && typeof overrides === 'object' ? overrides : {}),
+  };
+}
+
+export function createDefaultEffects(overrides = {}) {
+  return {
+    floatingPetals: true,
+    particleEffects: true,
+    textReveals: true,
+    imageZoom: true,
+    floatingCallouts: true,
+    cinematicTransitions: true,
+    chapterCaptionAnimations: true,
+    petalStyle: 'rose',
+    petalDensity: 'medium',
+    ...(overrides && typeof overrides === 'object' ? overrides : {}),
+  };
+}
+
+export function createDefaultAudio(overrides = {}) {
+  return {
+    enabled: false,
+    assetId: '',
+    url: '',
+    title: 'Ambient Score',
+    format: 'mp3',
+    volume: 0.65,
+    loop: true,
+    ...(overrides && typeof overrides === 'object' ? overrides : {}),
+  };
+}
+
+export function createDefaultEnding(overrides = {}) {
+  return {
+    headline: 'Until the next',
+    accentWord: 'chapter',
+    message:
+      'Replace this dedication with a personal note that stays with your recipient after the final frame.',
+    primaryCtaText: 'Replay Story',
+    secondaryCtaText: 'Browse Chapters',
+    secondaryCtaMode: 'chapters',
+    secondaryCtaUrl: '',
+    showDockedThumbnails: true,
+    ...(overrides && typeof overrides === 'object' ? overrides : {}),
+  };
+}
+
+export function createDefaultPublishing(overrides = {}) {
+  return {
+    slug: 'our-story',
+    status: 'draft',
+    isPublic: false,
+    passcodeProtected: false,
+    ...(overrides && typeof overrides === 'object' ? overrides : {}),
+  };
+}
+
+function normalizeCallout(callout = {}) {
+  return {
+    id: callout.id || generateId('callout'),
+    label: callout.label ?? 'Detail Note',
+    detail: callout.detail ?? '',
+    xPercent: typeof callout.xPercent === 'number' ? callout.xPercent : 50,
+    yPercent: typeof callout.yPercent === 'number' ? callout.yPercent : 50,
+  };
+}
+
+function normalizeGalleryItem(item = {}) {
+  const kind = item.kind === ASSET_KINDS.VIDEO ? ASSET_KINDS.VIDEO : ASSET_KINDS.IMAGE;
+  return {
+    id: item.id || generateId('gal'),
+    assetId: item.assetId ?? '',
+    kind,
+    format: item.format ?? (kind === ASSET_KINDS.VIDEO ? 'mp4' : 'jpg'),
+    url: item.url ?? '',
+    caption: item.caption ?? '',
+    alt: item.alt ?? '',
+  };
+}
+
+export function createDefaultChapter(overrides = {}, index = 0) {
+  const source = overrides && typeof overrides === 'object' ? overrides : {};
+  const numericIndex = Number.isInteger(index) ? index : Number.isInteger(source.index) ? source.index : 0;
+  const safeIndex = Math.max(0, Math.min(CHAPTER_LIMITS.MAX - 1, numericIndex));
+  const chapterNumber = safeIndex + 1;
+  const romanNumeral = ROMAN_NUMERALS[safeIndex] || 'I';
+
+  const mediaType = source.mediaType ?? MEDIA_TYPES.IMAGE;
+  const isVideoPrimary =
+    mediaType === MEDIA_TYPES.VIDEO || mediaType === MEDIA_TYPES.VIDEO_GALLERY;
+
+  const objectFit = source.objectFit ?? 'cover';
+  const objectPosition = source.objectPosition ?? 'center';
+
+  const primaryMedia = createMediaRef({
+    kind: isVideoPrimary ? ASSET_KINDS.VIDEO : ASSET_KINDS.IMAGE,
+    format: isVideoPrimary ? 'mp4' : 'jpg',
+    assetId: `placeholder-ch-${chapterNumber}`,
+    objectFit,
+    objectPosition,
+    alt: source.title ? `${source.title} scene media` : `Chapter ${romanNumeral} scene media`,
+    ...(source.primaryMedia || {}),
+  });
+
+  const heroPreviewMedia = source.heroPreviewMedia
+    ? createMediaRef({
+        objectFit,
+        objectPosition,
+        ...source.heroPreviewMedia,
+      })
+    : null;
+
+  const posterMedia = source.posterMedia
+    ? createMediaRef({
+        kind: ASSET_KINDS.IMAGE,
+        format: 'jpg',
+        objectFit,
+        objectPosition,
+        ...source.posterMedia,
+      })
+    : null;
+
+  const defaultTransition = CHAPTER_TRANSITIONS[safeIndex % CHAPTER_TRANSITIONS.length];
+
+  return {
+    id: source.id || generateId('ch'),
+    index: safeIndex,
+    chapterNumber,
+    romanNumeral,
+    title: source.title ?? `Chapter ${romanNumeral}`,
+    navLabel: source.navLabel ?? `Scene ${romanNumeral}`,
+    caption: source.caption ?? 'Add a short editorial caption for this chapter.',
+    accentColor: source.accentColor ?? null,
+    mediaType,
+    primaryMedia,
+    heroPreviewMedia,
+    posterMedia,
+    objectFit,
+    objectPosition,
+    transitionType: source.transitionType ?? defaultTransition,
+    showOverlayDisplayText: Boolean(source.showOverlayDisplayText),
+    overlayDisplayText: source.overlayDisplayText ?? '',
+    callouts: Array.isArray(source.callouts) ? source.callouts.map(normalizeCallout) : [],
+    gallery: Array.isArray(source.gallery) ? source.gallery.map(normalizeGalleryItem) : [],
+    animation: {
+      zoomScale: 1.08,
+      duration: 8,
+      kenBurns: true,
+      textReveal: true,
+      ...(source.animation && typeof source.animation === 'object' ? source.animation : {}),
+    },
+  };
+}
+
+export function createBaseExperience(overrides = {}) {
+  const source = overrides && typeof overrides === 'object' ? overrides : {};
+  const rawChapters =
+    Array.isArray(source.chapters) && source.chapters.length > 0
+      ? source.chapters.slice(0, CHAPTER_LIMITS.MAX)
+      : [{}];
+
+  const chapters = rawChapters.map((chapter, idx) => createDefaultChapter(chapter, idx));
+
+  return {
+    id: source.id || generateId('exp'),
+    title: source.title ?? 'Untitled Experience',
+    brandWordmark: source.brandWordmark ?? 'OURSTORY',
+    recipientName: source.recipientName ?? 'Recipient',
+    introduction:
+      source.introduction ??
+      'An editorial chapter-by-chapter story built with replaceable media and typography.',
+    theme: createDefaultTheme(source.theme),
+    navigation: createDefaultNavigation(source.navigation),
+    hero: createDefaultHero(source.hero),
+    chapters,
+    effects: createDefaultEffects(source.effects),
+    audio: createDefaultAudio(source.audio),
+    ending: createDefaultEnding(source.ending),
+    publishing: createDefaultPublishing(source.publishing),
+  };
+}

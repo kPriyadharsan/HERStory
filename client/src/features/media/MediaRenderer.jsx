@@ -1,0 +1,216 @@
+import { useMemo, useState } from 'react';
+import { cn } from '../../utils/cn.js';
+import { resolveMediaAsset } from './mediaUtils.js';
+
+const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+
+function formatChapterNumeral(chapterNumber) {
+  if (typeof chapterNumber === 'number' && Number.isInteger(chapterNumber)) {
+    if (chapterNumber >= 1 && chapterNumber <= ROMAN_NUMERALS.length) {
+      return ROMAN_NUMERALS[chapterNumber - 1];
+    }
+    return String(chapterNumber);
+  }
+  if (typeof chapterNumber === 'string' && chapterNumber.trim()) {
+    return chapterNumber.trim();
+  }
+  return '';
+}
+
+function getPlaceholderStatusText(resolved, hasLoadError) {
+  if (hasLoadError) return 'Media Unavailable';
+  if (resolved.isBase64) return 'Base64 Blocked';
+  if (resolved.status === 'invalid') return 'Invalid Format';
+  if (resolved.kind === 'audio') return 'Audio Asset';
+  if (resolved.isPlaceholder) return 'Editorial Placeholder';
+  return 'Awaiting Media';
+}
+
+export function MediaRenderer({
+  media,
+  poster,
+  assetRegistry = {},
+  className = '',
+  objectFit,
+  objectPosition,
+  autoPlay = true,
+  loop = true,
+  muted = true,
+  controls = false,
+  enableZoom = false,
+  chapterLabel = '',
+  chapterNumber,
+  onMediaError,
+}) {
+  const [erroredUrl, setErroredUrl] = useState('');
+
+  const resolved = useMemo(
+    () => resolveMediaAsset(media, assetRegistry),
+    [media, assetRegistry]
+  );
+
+  const resolvedPoster = useMemo(() => {
+    if (!poster) return null;
+    return resolveMediaAsset(poster, assetRegistry);
+  }, [poster, assetRegistry]);
+
+  const effectiveObjectFit = objectFit || resolved.objectFit || 'cover';
+  const effectiveObjectPosition = objectPosition || resolved.objectPosition || 'center';
+  const effectivePosterUrl =
+    (resolvedPoster && resolvedPoster.resolved && resolvedPoster.url) ||
+    resolved.posterUrl ||
+    '';
+
+  const hasLoadError = Boolean(resolved.url && erroredUrl === resolved.url);
+  const canRenderVisualMedia =
+    resolved.resolved &&
+    !hasLoadError &&
+    (resolved.kind === 'image' || resolved.kind === 'video');
+
+  const numeral = formatChapterNumeral(chapterNumber);
+  const statusText = getPlaceholderStatusText(resolved, hasLoadError);
+
+  const handleElementError = () => {
+    if (resolved.url) {
+      setErroredUrl(resolved.url);
+    }
+    if (typeof onMediaError === 'function') {
+      onMediaError({
+        assetId: resolved.assetId,
+        url: resolved.url,
+        kind: resolved.kind,
+        reason: 'load-error',
+      });
+    }
+  };
+
+  const mediaStyle = {
+    objectFit: effectiveObjectFit,
+    objectPosition: effectiveObjectPosition,
+  };
+
+  if (!canRenderVisualMedia) {
+    return (
+      <div
+        role="img"
+        aria-label={
+          chapterLabel
+            ? `${chapterLabel} ${statusText}`
+            : resolved.alt || 'OurStory editorial media placeholder'
+        }
+        className={cn(
+          'relative w-full h-full overflow-hidden bg-[#0D0D0F] border border-[#F5F3EE]/12 flex items-center justify-center select-none',
+          className
+        )}
+      >
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(245,224,39,0.09),rgba(13,13,15,0.4)_55%,rgba(8,8,8,0.96)_100%)]"
+        />
+
+        {/* Subtle editorial frame crosshairs */}
+        <span
+          aria-hidden="true"
+          className="absolute top-3 left-3 w-3 h-3 border-t border-l border-[#F5E027]/45"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute top-3 right-3 w-3 h-3 border-t border-r border-[#F5E027]/45"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute bottom-3 left-3 w-3 h-3 border-b border-l border-[#F5E027]/45"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute bottom-3 right-3 w-3 h-3 border-b border-r border-[#F5E027]/45"
+        />
+
+        <div className="relative z-10 flex flex-col items-center justify-center text-center px-5 py-4 max-w-sm gap-2">
+          <div className="flex items-center gap-2">
+            {numeral ? (
+              <span className="font-display text-2xl sm:text-3xl tracking-wider text-[#F5E027] leading-none">
+                {numeral}
+              </span>
+            ) : null}
+            {numeral && chapterLabel ? (
+              <span className="text-[#F5F3EE]/30 text-xs">·</span>
+            ) : null}
+            {chapterLabel ? (
+              <span className="font-serif-editorial italic text-base sm:text-lg text-[#F5F3EE]/90 truncate max-w-[220px]">
+                {chapterLabel}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <span className="px-2 py-0.5 text-[10px] uppercase tracking-[0.2em] border border-[#F5E027]/35 bg-[#080808]/80 text-[#F5E027]">
+              {statusText}
+            </span>
+            {resolved.assetId ? (
+              <span className="px-2 py-0.5 text-[10px] font-mono tracking-wide border border-[#F5F3EE]/15 bg-[#080808]/80 text-[#8E8C88]">
+                {resolved.assetId}
+              </span>
+            ) : null}
+            {resolved.kind ? (
+              <span className="px-2 py-0.5 text-[10px] uppercase tracking-[0.16em] border border-[#F5F3EE]/12 bg-[#080808]/60 text-[#F5F3EE]/70">
+                {resolved.kind}
+              </span>
+            ) : null}
+          </div>
+
+          {resolved.error || hasLoadError ? (
+            <p className="text-[11px] text-[#8E8C88] leading-snug">
+              {hasLoadError
+                ? 'Source failed to load or decode.'
+                : resolved.error}
+            </p>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        'relative w-full h-full overflow-hidden bg-[#080808]',
+        className
+      )}
+    >
+      {resolved.kind === 'video' ? (
+        <video
+          key={resolved.url}
+          src={resolved.url}
+          poster={effectivePosterUrl || undefined}
+          autoPlay={autoPlay}
+          loop={loop}
+          muted={muted}
+          controls={controls}
+          playsInline
+          preload="metadata"
+          onError={handleElementError}
+          style={mediaStyle}
+          className={cn(
+            'w-full h-full block transition-transform duration-700 ease-out',
+            enableZoom && 'hover:scale-105'
+          )}
+        />
+      ) : (
+        <img
+          key={resolved.url}
+          src={resolved.url}
+          alt={resolved.alt || chapterLabel || 'OurStory visual chapter'}
+          loading="lazy"
+          decoding="async"
+          onError={handleElementError}
+          style={mediaStyle}
+          className={cn(
+            'w-full h-full block transition-transform duration-700 ease-out',
+            enableZoom && 'hover:scale-105'
+          )}
+        />
+      )}
+    </div>
+  );
+}
