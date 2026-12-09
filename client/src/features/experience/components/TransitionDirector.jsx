@@ -1,16 +1,103 @@
 import { useEffect, useRef } from 'react';
-import { gsap } from '../../../utils/gsapConfig.js';
+import { gsap, prefersReducedMotion } from '../../../utils/gsapConfig.js';
 import { MediaRenderer } from '../../media/MediaRenderer.jsx';
 import { getHeroPreviewMedia } from '../experienceUtils.js';
 
 const SLICE_COUNT = 5;
+const STAIRCASE_WIDTHS_5 = ['34%', '48%', '66%', '84%', '100%'];
+
+function getStaircaseWidth(index, total) {
+  if (total === 5 && STAIRCASE_WIDTHS_5[index]) {
+    return STAIRCASE_WIDTHS_5[index];
+  }
+  if (total <= 1) return '100%';
+  return `${Math.round(34 + (66 * index) / (total - 1))}%`;
+}
+
+function captureOutgoingMediaCanvas() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return null;
+  }
+
+  const stageEl =
+    document.querySelector('[data-testid="chapter-media-stage"]') ||
+    document.querySelector('[data-testid="chapter-stage"]');
+  if (!stageEl) return null;
+
+  const rect = stageEl.getBoundingClientRect();
+  const width = Math.max(1, Math.round(rect.width || window.innerWidth));
+  const height = Math.max(1, Math.round(rect.height || window.innerHeight));
+
+  const videoEl = stageEl.querySelector('video');
+  const imgEl = stageEl.querySelector('img');
+  const sourceEl =
+    videoEl && videoEl.readyState >= 2 && videoEl.videoWidth > 0
+      ? videoEl
+      : imgEl && imgEl.complete && imgEl.naturalWidth > 0
+        ? imgEl
+        : null;
+
+  if (!sourceEl) return null;
+
+  const srcW = sourceEl.videoWidth || sourceEl.naturalWidth;
+  const srcH = sourceEl.videoHeight || sourceEl.naturalHeight;
+  if (!srcW || !srcH) return null;
+
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    // Match object-fit: cover crop geometry
+    const containerRatio = width / height;
+    const mediaRatio = srcW / srcH;
+    let sx = 0;
+    let sy = 0;
+    let sw = srcW;
+    let sh = srcH;
+
+    if (mediaRatio > containerRatio) {
+      sw = srcH * containerRatio;
+      sx = (srcW - sw) / 2;
+    } else {
+      sh = srcW / containerRatio;
+      sy = (srcH - sh) / 2;
+    }
+
+    ctx.drawImage(sourceEl, sx, sy, sw, sh, 0, 0, width, height);
+    // Test CORS readability before slicing
+    ctx.getImageData(0, 0, 1, 1);
+    return canvas;
+  } catch {
+    return null;
+  }
+}
+
+function resolveSliceFallbackMedia(chapter) {
+  if (!chapter) return null;
+  if (chapter.posterMedia && (chapter.posterMedia.url || chapter.posterMedia.assetId)) {
+    return chapter.posterMedia;
+  }
+  if (chapter.primaryMedia?.posterUrl) {
+    return {
+      assetId: chapter.primaryMedia.posterAssetId || '',
+      kind: 'image',
+      format: 'jpg',
+      url: chapter.primaryMedia.posterUrl,
+      objectFit: chapter.primaryMedia.objectFit || chapter.objectFit || 'cover',
+      objectPosition: chapter.primaryMedia.objectPosition || chapter.objectPosition || 'center',
+      cropScale: chapter.primaryMedia.cropScale || 1,
+    };
+  }
+  return chapter.primaryMedia || null;
+}
 
 export function TransitionDirector({
   transition,
-  experience,
   chapters = [],
   assetRegistry = {},
-  accentColor = '#F5E027',
   onMidpoint,
   onComplete,
 }) {
@@ -18,11 +105,11 @@ export function TransitionDirector({
   const bloomRef = useRef(null);
   const topShutterRef = useRef(null);
   const bottomShutterRef = useRef(null);
-  const smashFlashRef = useRef(null);
-  const smashWordRef = useRef(null);
   const fadeRef = useRef(null);
   const zoomRef = useRef(null);
   const sliceRefs = useRef([]);
+  const sliceCanvasRefs = useRef([]);
+  const dockBackdropRef = useRef(null);
   const dockWrapRef = useRef(null);
   const dockBandRefs = useRef([]);
 
@@ -35,6 +122,7 @@ export function TransitionDirector({
   const transitionType = transition?.type;
 
   sliceRefs.current = sliceRefs.current.slice(0, SLICE_COUNT);
+  sliceCanvasRefs.current = sliceCanvasRefs.current.slice(0, SLICE_COUNT);
   dockBandRefs.current = dockBandRefs.current.slice(0, chapters.length);
 
   useEffect(() => {
@@ -43,6 +131,11 @@ export function TransitionDirector({
     }
 
     let midpointFired = false;
+    let rafId1 = null;
+    let rafId2 = null;
+    let morphTl = null;
+    let cancelled = false;
+
     const triggerMidpoint = () => {
       if (!midpointFired) {
         midpointFired = true;
@@ -50,11 +143,48 @@ export function TransitionDirector({
       }
     };
 
+    const finishTransition = () => {
+      if (!cancelled) {
+        triggerMidpoint();
+        completeRef.current?.();
+      }
+    };
+
+    if (prefersReducedMotion()) {
+      finishTransition();
+      return undefined;
+    }
+
+    // For slice-wipe, capture the live outgoing video/image frame BEFORE mounting Chapter V
+    if (transitionType === 'slice-wipe') {
+      const snapshotCanvas = captureOutgoingMediaCanvas();
+      if (snapshotCanvas) {
+        const sliceW = snapshotCanvas.width;
+        const sliceH = Math.max(1, Math.round(snapshotCanvas.height / SLICE_COUNT));
+        sliceCanvasRefs.current.forEach((sliceCanvas, idx) => {
+          if (!sliceCanvas) return;
+          try {
+            sliceCanvas.width = sliceW;
+            sliceCanvas.height = sliceH;
+            const sCtx = sliceCanvas.getContext('2d');
+            if (!sCtx) return;
+            const sy = Math.round((idx * snapshotCanvas.height) / SLICE_COUNT);
+            const sh = Math.max(1, Math.round(snapshotCanvas.height / SLICE_COUNT));
+            sCtx.drawImage(snapshotCanvas, 0, sy, sliceW, sh, 0, 0, sliceW, sliceH);
+            sliceCanvas.style.opacity = '1';
+          } catch {
+            // Fall back silently to poster/image layer
+          }
+        });
+      }
+    }
+
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({
         onComplete: () => {
-          triggerMidpoint();
-          completeRef.current?.();
+          if (transitionType !== 'band-docking') {
+            finishTransition();
+          }
         },
       });
 
@@ -62,18 +192,16 @@ export function TransitionDirector({
         case 'bloom-dissolve': {
           tl.fromTo(
             bloomRef.current,
-            { opacity: 0, scale: 0.98 },
+            { opacity: 0 },
             {
-              opacity: 1,
-              scale: 1.03,
+              opacity: 0.96,
               duration: 0.42,
               ease: 'power2.in',
               onComplete: triggerMidpoint,
             }
           ).to(bloomRef.current, {
             opacity: 0,
-            scale: 1,
-            duration: 0.58,
+            duration: 0.55,
             ease: 'power2.out',
           });
           break;
@@ -81,28 +209,7 @@ export function TransitionDirector({
 
         case 'smash-cut': {
           triggerMidpoint();
-          if (smashFlashRef.current) {
-            tl.fromTo(
-              smashFlashRef.current,
-              { opacity: 0.45 },
-              { opacity: 0, duration: 0.16, ease: 'power2.out' },
-              0
-            );
-          }
-          if (smashWordRef.current) {
-            tl.fromTo(
-              smashWordRef.current,
-              { y: 72, opacity: 0, scale: 0.96 },
-              { y: 0, opacity: 0.92, scale: 1, duration: 0.52, ease: 'expo.out' },
-              0.02
-            ).to(
-              smashWordRef.current,
-              { opacity: 0, y: -18, duration: 0.35, ease: 'power2.in' },
-              0.68
-            );
-          } else {
-            tl.to({}, { duration: 0.28 });
-          }
+          tl.to({}, { duration: 0.62 });
           break;
         }
 
@@ -112,7 +219,7 @@ export function TransitionDirector({
             { height: '0%' },
             {
               height: '51%',
-              duration: 0.4,
+              duration: 0.48,
               ease: 'power3.inOut',
               onComplete: triggerMidpoint,
             }
@@ -120,10 +227,10 @@ export function TransitionDirector({
             [topShutterRef.current, bottomShutterRef.current],
             {
               height: '0%',
-              duration: 0.48,
+              duration: 0.55,
               ease: 'power3.inOut',
             },
-            '+=0.06'
+            '+=0.08'
           );
           break;
         }
@@ -137,10 +244,10 @@ export function TransitionDirector({
               sliceEl,
               {
                 xPercent: exitX,
-                duration: 0.68,
+                duration: 0.72,
                 ease: 'power3.inOut',
               },
-              0.05 + idx * 0.055
+              idx * 0.055
             );
           });
           break;
@@ -149,47 +256,156 @@ export function TransitionDirector({
         case 'band-docking': {
           const bands = dockBandRefs.current.filter(Boolean);
           if (bands.length === 0) {
-            triggerMidpoint();
+            finishTransition();
             break;
           }
 
-          // Phase 1: Reassemble full-width horizontal bands across the stage
+          if (dockBackdropRef.current) {
+            tl.fromTo(
+              dockBackdropRef.current,
+              { opacity: 0 },
+              { opacity: 1, duration: 0.35, ease: 'power2.out' },
+              0
+            );
+          }
+
+          // Beat 1 (0.0–1.05s): Staircase cascade from left
           bands.forEach((bandEl, idx) => {
+            const targetWidth = getStaircaseWidth(idx, bands.length);
             tl.fromTo(
               bandEl,
-              { xPercent: idx % 2 === 0 ? -18 : 18, opacity: 0 },
+              { xPercent: -100, width: targetWidth, opacity: 1 },
               {
                 xPercent: 0,
-                opacity: 1,
-                duration: 0.36,
-                ease: 'power3.out',
+                width: targetWidth,
+                duration: 0.65,
+                ease: 'expo.out',
               },
-              idx * 0.035
+              idx * 0.1
             );
           });
 
-          // Swap EndCardStage beneath while bands cover stage
-          tl.call(triggerMidpoint, [], '+=0.05');
+          // Beat 2 & 3 (1.05s+): Mount EndCard underneath, measure [data-endcard-dock-target], dock-morph
+          tl.call(
+            () => {
+              triggerMidpoint();
 
-          // Phase 2: Dock the reassembled stack into the left vertical column
-          if (dockWrapRef.current) {
-            const isDesktop =
-              typeof window !== 'undefined' && window.innerWidth >= 1024;
-            tl.to(dockWrapRef.current, {
-              width: isDesktop ? '290px' : '100%',
-              height: isDesktop ? '72%' : '32%',
-              x: isDesktop ? 36 : 0,
-              y: isDesktop ? 48 : 16,
-              padding: isDesktop ? '12px' : '16px',
-              gap: '8px',
-              duration: 0.65,
-              ease: 'power3.inOut',
-            }).to(rootRef.current, {
-              opacity: 0,
-              duration: 0.25,
-              ease: 'power2.out',
-            });
-          }
+              const startMorphAfterMount = () => {
+                if (cancelled) return;
+                const rootEl = rootRef.current;
+                const dockWrapEl = dockWrapRef.current;
+                if (!rootEl || !dockWrapEl) {
+                  finishTransition();
+                  return;
+                }
+
+                const rootRect = rootEl.getBoundingClientRect();
+                const targetEl = document.querySelector('[data-endcard-dock-target]');
+                const isDesktop =
+                  typeof window !== 'undefined' && window.innerWidth >= 1024;
+
+                let targetRect = null;
+                if (targetEl) {
+                  const r = targetEl.getBoundingClientRect();
+                  if (r.width > 10 && r.height > 10) {
+                    targetRect = {
+                      x: r.left - rootRect.left,
+                      y: r.top - rootRect.top,
+                      width: r.width,
+                      height: r.height,
+                    };
+                  }
+                }
+
+                if (!targetRect) {
+                  targetRect = isDesktop
+                    ? {
+                        x: Math.round(rootRect.width * 0.05),
+                        y: Math.round(rootRect.height * 0.09),
+                        width: Math.min(310, Math.max(240, Math.round(rootRect.width * 0.23))),
+                        height: Math.round(rootRect.height * 0.82),
+                      }
+                    : {
+                        x: 24,
+                        y: 24,
+                        width: Math.max(120, rootRect.width - 48),
+                        height: 150,
+                      };
+                }
+
+                morphTl = gsap.timeline({
+                  onComplete: finishTransition,
+                });
+
+                if (dockBackdropRef.current) {
+                  morphTl.to(
+                    dockBackdropRef.current,
+                    {
+                      opacity: 0,
+                      duration: 0.65,
+                      ease: 'power2.inOut',
+                    },
+                    0
+                  );
+                }
+
+                morphTl
+                  .to(
+                    dockWrapEl,
+                    {
+                      x: targetRect.x,
+                      y: targetRect.y,
+                      width: targetRect.width,
+                      height: targetRect.height,
+                      duration: 0.85,
+                      ease: 'expo.inOut',
+                    },
+                    0
+                  )
+                  .to(
+                    bands,
+                    {
+                      width: '100%',
+                      duration: 0.85,
+                      ease: 'expo.inOut',
+                    },
+                    0
+                  );
+
+                if (targetEl) {
+                  morphTl.to(
+                    targetEl,
+                    {
+                      opacity: 1,
+                      duration: 0.18,
+                      ease: 'power2.out',
+                    },
+                    0.85
+                  );
+                }
+
+                morphTl.to(
+                  rootEl,
+                  {
+                    opacity: 0,
+                    duration: 0.18,
+                    ease: 'power2.out',
+                  },
+                  0.85
+                );
+              };
+
+              if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+                rafId1 = window.requestAnimationFrame(() => {
+                  rafId2 = window.requestAnimationFrame(startMorphAfterMount);
+                });
+              } else {
+                startMorphAfterMount();
+              }
+            },
+            [],
+            1.05
+          );
           break;
         }
 
@@ -235,6 +451,14 @@ export function TransitionDirector({
     }, rootRef);
 
     return () => {
+      cancelled = true;
+      if (typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+        if (rafId1 !== null) window.cancelAnimationFrame(rafId1);
+        if (rafId2 !== null) window.cancelAnimationFrame(rafId2);
+      }
+      if (morphTl) {
+        morphTl.kill();
+      }
       ctx.revert();
     };
   }, [transitionId, transitionType]);
@@ -243,13 +467,8 @@ export function TransitionDirector({
     return null;
   }
 
-  const smashLabel =
-    transition.toChapter?.overlayDisplayText ||
-    transition.toChapter?.navLabel ||
-    experience?.brandWordmark ||
-    '';
-
   const outgoingChapter = transition.fromChapter;
+  const sliceFallbackMedia = resolveSliceFallbackMedia(outgoingChapter);
 
   return (
     <div
@@ -257,51 +476,28 @@ export function TransitionDirector({
       aria-hidden="true"
       data-testid="transition-director"
       data-transition-type={transition.type}
-      className="fixed top-[48px] inset-x-0 bottom-0 z-30 pointer-events-auto overflow-hidden"
+      className="fixed top-[48px] inset-x-0 bottom-0 z-[40] pointer-events-auto overflow-hidden"
     >
       {transition.type === 'bloom-dissolve' ? (
         <div
           ref={bloomRef}
           style={{
             background:
-              'radial-gradient(circle at 50% 45%, #FFFDF7 0%, #FAF3DE 55%, #F5EBD0 100%)',
+              'radial-gradient(circle at 50% 45%, #FFFFFF 0%, #FFFDF4 45%, #F8EED6 100%)',
           }}
           className="absolute inset-0 opacity-0"
         />
-      ) : null}
-
-      {transition.type === 'smash-cut' ? (
-        <>
-          <div
-            ref={smashFlashRef}
-            className="absolute inset-0 bg-[#F5F3EE] pointer-events-none opacity-0"
-          />
-          {smashLabel ? (
-            <div className="absolute inset-0 flex items-end justify-center pb-24 sm:pb-28 px-6 pointer-events-none">
-              <span
-                ref={smashWordRef}
-                style={{
-                  color: accentColor,
-                  fontFamily: 'var(--exp-heading-font, var(--font-display))',
-                }}
-                className="font-display text-5xl sm:text-7xl md:text-9xl uppercase tracking-tight leading-none text-center drop-shadow-[0_12px_36px_rgba(0,0,0,0.75)]"
-              >
-                {smashLabel}
-              </span>
-            </div>
-          ) : null}
-        </>
       ) : null}
 
       {transition.type === 'eyelid-shutter' ? (
         <>
           <div
             ref={topShutterRef}
-            className="absolute top-0 inset-x-0 bg-[#080808] border-b border-white/10"
+            className="absolute top-0 inset-x-0 bg-[#080808]"
           />
           <div
             ref={bottomShutterRef}
-            className="absolute bottom-0 inset-x-0 bg-[#080808] border-t border-white/10"
+            className="absolute bottom-0 inset-x-0 bg-[#080808]"
           />
         </>
       ) : null}
@@ -315,20 +511,20 @@ export function TransitionDirector({
                 sliceRefs.current[idx] = el;
               }}
               style={{
-                top: `${idx * (100 / SLICE_COUNT)}%`,
-                height: `${100 / SLICE_COUNT + 0.4}%`,
+                top: `${idx * 20}%`,
+                height: '20.2%',
               }}
-              className="absolute inset-x-0 overflow-hidden bg-[#080808] border-b border-white/5"
+              className="absolute inset-x-0 overflow-hidden bg-[#080808]"
             >
               <div
                 style={{
                   height: `${SLICE_COUNT * 100}%`,
-                  transform: `translateY(-${idx * (100 / SLICE_COUNT)}%)`,
+                  transform: `translateY(-${idx * 20}%)`,
                 }}
                 className="relative w-full"
               >
                 <MediaRenderer
-                  media={outgoingChapter?.primaryMedia}
+                  media={sliceFallbackMedia}
                   poster={outgoingChapter?.posterMedia}
                   assetRegistry={assetRegistry}
                   shouldPlay={false}
@@ -339,16 +535,27 @@ export function TransitionDirector({
                   chapterLabel={outgoingChapter?.title || ''}
                 />
               </div>
+
+              <canvas
+                ref={(el) => {
+                  sliceCanvasRefs.current[idx] = el;
+                }}
+                className="absolute inset-0 w-full h-full opacity-0 pointer-events-none"
+              />
             </div>
           ))}
         </div>
       ) : null}
 
       {transition.type === 'band-docking' ? (
-        <div className="absolute inset-0 bg-[#080808]/90">
+        <div className="absolute inset-0">
+          <div
+            ref={dockBackdropRef}
+            className="absolute inset-0 bg-[#080808] opacity-0 pointer-events-none"
+          />
           <div
             ref={dockWrapRef}
-            className="w-full h-full flex flex-col overflow-hidden"
+            className="relative w-full h-full flex flex-col gap-0 overflow-hidden"
           >
             {chapters.map((chapter, idx) => (
               <div
@@ -356,7 +563,7 @@ export function TransitionDirector({
                 ref={(el) => {
                   dockBandRefs.current[idx] = el;
                 }}
-                className="relative flex-1 min-h-0 w-full overflow-hidden border border-white/10 bg-[#0D0D0F]"
+                className="relative flex-1 min-h-0 overflow-hidden bg-[#0D0D0F]"
               >
                 <MediaRenderer
                   media={getHeroPreviewMedia(chapter)}

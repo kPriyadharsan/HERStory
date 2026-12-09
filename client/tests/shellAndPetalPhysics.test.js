@@ -275,4 +275,87 @@ describe('Global Shell, Preloader & Persistent PetalCanvas Verification', () => 
     );
     assert.equal(seqInitialHtml, '');
   });
+
+  it('renders upgraded TransitionDirector (z-[40], clean smash-cut, slice-wipe canvases, band-docking) and split-screen EndCardStage with 5-card revisit strip', () => {
+    const exp = defaultExpMod.HER_EDITORIAL_PRESET;
+
+    // TransitionDirector: smash-cut without white flash or duplicate smashLabel
+    const smashHtml = renderToStaticMarkup(
+      createElement(transitionMod.TransitionDirector, {
+        transition: {
+          id: 10,
+          type: 'smash-cut',
+          fromStage: 'chapter',
+          fromChapter: exp.chapters[1],
+          toStage: 'chapter',
+          toChapter: exp.chapters[2],
+        },
+        chapters: exp.chapters,
+      })
+    );
+    assert.ok(smashHtml.includes('z-[40]'));
+    assert.equal(smashHtml.includes('TIMELESS'), false);
+    assert.equal(smashHtml.includes('bg-[#F5F3EE]'), false);
+
+    // TransitionDirector: slice-wipe renders 5 slices with live-frame canvases
+    const sliceHtml = renderToStaticMarkup(
+      createElement(transitionMod.TransitionDirector, {
+        transition: {
+          id: 11,
+          type: 'slice-wipe',
+          fromStage: 'chapter',
+          fromChapter: exp.chapters[3],
+          toStage: 'chapter',
+          toChapter: exp.chapters[4],
+        },
+        chapters: exp.chapters,
+      })
+    );
+    assert.equal(sliceHtml.match(/<canvas/g)?.length, 5);
+    assert.ok(sliceHtml.includes('height:20.2%'));
+
+    // TransitionDirector: band-docking renders 5 flush staircase bands
+    const dockHtml = renderToStaticMarkup(
+      createElement(transitionMod.TransitionDirector, {
+        transition: {
+          id: 12,
+          type: 'band-docking',
+          fromStage: 'chapter',
+          fromChapter: exp.chapters[4],
+          toStage: 'ending',
+        },
+        chapters: exp.chapters,
+      })
+    );
+    assert.ok(dockHtml.includes('gap-0'));
+    assert.equal(dockHtml.match(/bg-\[#0D0D0F\]/g)?.length, 5);
+
+    // EndCardStage: docking transition hides real dock target until handoff
+    const endDockingHtml = renderToStaticMarkup(
+      createElement(endCardMod.EndCardStage, {
+        experience: exp,
+        chapters: exp.chapters,
+        isDockingTransition: true,
+      })
+    );
+    assert.ok(endDockingHtml.includes('data-endcard-dock-target'));
+    assert.ok(endDockingHtml.includes('opacity:0'));
+
+    // EndCardStage: settled render shows 2-line headline, Play triangle CTA, 5-card revisit strip, and back link
+    const endHtml = renderToStaticMarkup(
+      createElement(endCardMod.EndCardStage, {
+        experience: exp,
+        chapters: exp.chapters,
+        isDockingTransition: false,
+      })
+    );
+    assert.ok(endHtml.includes('Five looks.'));
+    assert.ok(endHtml.includes('One '));
+    assert.ok(endHtml.includes('her.'));
+    assert.ok(endHtml.includes('<polygon points="0,0 10,6 0,12"'));
+    assert.ok(endHtml.includes('REVISIT A LOOK'));
+    assert.equal(endHtml.match(/data-end-revisit-card/g)?.length, 5);
+    assert.ok(endHtml.includes('aspect-[16/10]'));
+    assert.ok(endHtml.includes('Back to Start'));
+  });
 });

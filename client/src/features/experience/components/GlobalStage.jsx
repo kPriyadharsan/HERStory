@@ -195,6 +195,7 @@ export function GlobalStage({
           experience={experience}
           chapters={chapters}
           assetRegistry={assetRegistry}
+          isDockingTransition={activeTransition?.type === 'band-docking'}
           onReplay={onReplay}
           onBackToStart={onSelectHero}
           onSelectChapter={onSelectChapter}
