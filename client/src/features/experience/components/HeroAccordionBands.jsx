@@ -6,7 +6,7 @@ import { HeroBand } from './HeroBand.jsx';
 
 function computeExpandedFlexGrow(totalBands, expandedRatio) {
   if (totalBands <= 1) return 1;
-  const clampedRatio = Math.max(0.28, Math.min(0.8, expandedRatio || 0.56));
+  const clampedRatio = Math.max(0.28, Math.min(0.8, expandedRatio || 0.58));
   return (clampedRatio * (totalBands - 1)) / (1 - clampedRatio);
 }
 
@@ -17,6 +17,7 @@ export function HeroAccordionBands({
   animateEntrance = true,
   overlaysOpen = false,
   forceTouchMode = false,
+  heroEnterRef = null,
   onEnterChapter,
   onOpenAllLooks,
   onExitingChange,
@@ -34,6 +35,8 @@ export function HeroAccordionBands({
   const wordmarkRefs = useRef([]);
   const bottomBarRef = useRef(null);
   const isEnteringRef = useRef(false);
+  const activeBandIndexRef = useRef(activeBandIndex);
+  activeBandIndexRef.current = activeBandIndex;
   const isTouchModeRef = useRef(isTouchMode || forceTouchMode);
 
   useEffect(() => {
@@ -44,15 +47,17 @@ export function HeroAccordionBands({
     isTouchModeRef.current = Boolean(nextTouch);
     setIsTouchMode(Boolean(nextTouch));
   }, [forceTouchMode]);
+
   const touchStartYRef = useRef(null);
   const wheelAccumulatorRef = useRef(0);
 
   const heroConfig = useMemo(() => experience?.hero || {}, [experience]);
   const displayTitle =
     heroConfig.displayTitle || experience?.brandWordmark || experience?.title || 'OUR STORY';
+  const displayTitleAlign = heroConfig.displayTitleAlign || 'right-offset';
   const scrollHintText = heroConfig.scrollHintText || 'SCROLL TO BEGIN';
   const bandEnterHint = heroConfig.bandEnterHint || 'ENTER CHAPTER';
-  const expandedRatio = heroConfig.expandedBandRatio ?? 0.56;
+  const expandedRatio = heroConfig.expandedBandRatio ?? 0.58;
 
   const baseTheme = useMemo(() => resolveThemeSettings(experience, null), [experience]);
   const baseEffects = useMemo(() => resolveEffectSettings(experience, null), [experience]);
@@ -74,7 +79,7 @@ export function HeroAccordionBands({
     onExitingChange?.(false);
   }, [chapters, onExitingChange]);
 
-  // Alternating staggered horizontal GSAP entrance
+  // Alternating staggered horizontal GSAP entrance (zero-gap bands)
   useEffect(() => {
     if (!animateEntrance || chapters.length === 0 || !containerRef.current) {
       return undefined;
@@ -98,11 +103,11 @@ export function HeroAccordionBands({
           {
             xPercent: 0,
             opacity: 1,
-            duration: 0.85,
+            duration: 0.9,
             ease: 'expo.out',
             clearProps: 'transform',
           },
-          idx * 0.085
+          idx * 0.09
         );
       });
     }, containerRef);
@@ -144,9 +149,8 @@ export function HeroAccordionBands({
         const isTarget = activeBandIndex === idx;
         gsap.to(markEl, {
           opacity: isTarget ? 1 : 0,
-          y: isTarget ? 0 : 14,
-          scale: isTarget ? 1 : 0.98,
-          duration: prefersReducedMotion() ? 0 : isTarget ? 0.45 : 0.25,
+          scale: isTarget ? 1 : 0.96,
+          duration: prefersReducedMotion() ? 0 : isTarget ? 0.4 : 0.25,
           ease: 'power3.out',
           overwrite: 'auto',
         });
@@ -157,9 +161,9 @@ export function HeroAccordionBands({
   }, [activeBandIndex, chapters.length, expandedRatio]);
 
   const triggerEnterChapter = useCallback(
-    (targetIdx) => {
-      if (isEnteringRef.current || overlaysOpen || chapters.length === 0) {
-        return;
+    (targetIdx, { force = false } = {}) => {
+      if (isEnteringRef.current || (!force && overlaysOpen) || chapters.length === 0) {
+        return false;
       }
 
       const safeIndex =
@@ -176,11 +180,13 @@ export function HeroAccordionBands({
         isEnteringRef.current = false;
         onExitingChange?.(false);
         onEnterChapter?.(safeIndex);
-        return;
+        return true;
       }
 
       const bands = bandRefs.current.filter(Boolean);
       const wordmarks = wordmarkRefs.current.filter(Boolean);
+
+      gsap.killTweensOf([...bands, ...wordmarks, bottomBarRef.current].filter(Boolean));
 
       const tl = gsap.timeline({
         onComplete: () => {
@@ -190,28 +196,40 @@ export function HeroAccordionBands({
         },
       });
 
+      let siblingOrder = 0;
       bands.forEach((bandEl, idx) => {
         if (idx === safeIndex) {
           tl.to(
             bandEl,
             {
-              flexGrow: 12,
+              flexGrow: 16,
               opacity: 1,
-              duration: 0.6,
-              ease: 'power3.inOut',
+              duration: 0.85,
+              ease: 'expo.inOut',
             },
             0
           );
         } else {
+          const slideOutX = idx % 2 === 0 ? -105 : 105;
+          const staggerDelay = siblingOrder * 0.04;
+          siblingOrder += 1;
+
           tl.to(
             bandEl,
             {
               flexGrow: 0.0001,
-              opacity: 0,
-              duration: 0.55,
-              ease: 'power3.inOut',
+              duration: 0.85,
+              ease: 'expo.inOut',
             },
             0
+          ).to(
+            bandEl,
+            {
+              xPercent: slideOutX,
+              duration: 0.72,
+              ease: 'power3.inOut',
+            },
+            staggerDelay
           );
         }
       });
@@ -221,7 +239,7 @@ export function HeroAccordionBands({
           wordmarks,
           {
             opacity: 0,
-            duration: 0.3,
+            duration: 0.25,
             ease: 'power2.out',
           },
           0
@@ -233,16 +251,27 @@ export function HeroAccordionBands({
           bottomBarRef.current,
           {
             opacity: 0,
-            y: 12,
-            duration: 0.3,
+            y: 8,
+            duration: 0.25,
             ease: 'power2.out',
           },
           0
         );
       }
+
+      return true;
     },
     [chapters.length, onEnterChapter, onExitingChange, overlaysOpen]
   );
+
+  useEffect(() => {
+    if (!heroEnterRef) return undefined;
+    heroEnterRef.current = (targetIndex) =>
+      triggerEnterChapter(targetIndex ?? activeBandIndexRef.current ?? 0, { force: true });
+    return () => {
+      heroEnterRef.current = null;
+    };
+  }, [heroEnterRef, triggerEnterChapter]);
 
   const handleBandHover = useCallback(
     (index) => {
@@ -300,9 +329,13 @@ export function HeroAccordionBands({
 
       if (event.key === 'ArrowDown') {
         event.preventDefault();
-        setActiveBandIndex((prev) =>
-          prev === null ? 0 : Math.min(chapters.length - 1, prev + 1)
-        );
+        if (activeBandIndex === chapters.length - 1) {
+          triggerEnterChapter(activeBandIndex);
+        } else {
+          setActiveBandIndex((prev) =>
+            prev === null ? 0 : Math.min(chapters.length - 1, prev + 1)
+          );
+        }
       } else if (event.key === 'ArrowUp') {
         event.preventDefault();
         setActiveBandIndex((prev) =>
@@ -354,7 +387,7 @@ export function HeroAccordionBands({
   const activeChapter =
     activeBandIndex !== null && chapters[activeBandIndex] ? chapters[activeBandIndex] : null;
   const activeSubtitle = activeChapter
-    ? `${activeChapter.romanNumeral} · ${activeChapter.title}`
+    ? `${activeChapter.romanNumeral} · ${activeChapter.navLabel || activeChapter.title}`
     : heroConfig.subtitle ||
       (experience?.recipientName ? `Curated for ${experience.recipientName}` : '');
 
@@ -391,7 +424,7 @@ export function HeroAccordionBands({
       onTouchEnd={handleTouchEnd}
       className="relative w-full h-full flex flex-col overflow-hidden bg-[#080808]"
     >
-      <div className="flex-1 min-h-0 w-full flex flex-col">
+      <div className="flex-1 min-h-0 w-full flex flex-col gap-0">
         {chapters.map((chapter, idx) => {
           const chapterTheme = resolveThemeSettings(experience, chapter);
           const isExpanded = activeBandIndex === idx;
@@ -408,6 +441,7 @@ export function HeroAccordionBands({
               isTouchMode={isTouchMode}
               overlaysOpen={overlaysOpen}
               displayTitle={displayTitle}
+              displayTitleAlign={displayTitleAlign}
               bandEnterHint={bandEnterHint}
               accentColor={chapterTheme.accentColor || baseTheme.accentColor}
               assetRegistry={assetRegistry}
@@ -429,7 +463,7 @@ export function HeroAccordionBands({
       <BottomHintBar
         hintText={scrollHintText}
         subtitleText={activeSubtitle}
-        accentColor={baseTheme.accentColor}
+        totalChapters={chapters.length}
         barRef={bottomBarRef}
         onTriggerBegin={() => triggerEnterChapter(activeBandIndex ?? 0)}
       />

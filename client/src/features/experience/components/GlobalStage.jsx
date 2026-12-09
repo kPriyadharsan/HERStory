@@ -18,6 +18,7 @@ export function GlobalStage({
   embedded = false,
   compactViewport = false,
   activeTransition = null,
+  heroEnterRef = null,
   onTransitionMidpoint,
   onTransitionComplete,
   onHeroBandEnter,
@@ -184,6 +185,7 @@ export function GlobalStage({
           animateEntrance={animateHeroEntrance}
           overlaysOpen={overlaysOpen || isTransitioning}
           forceTouchMode={compactViewport}
+          heroEnterRef={heroEnterRef}
           onEnterChapter={onHeroBandEnter || onSelectChapter}
           onOpenAllLooks={onOpenAllLooks}
           onExitingChange={setIsHeroExiting}

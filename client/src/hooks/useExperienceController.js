@@ -74,7 +74,7 @@ export function resolveNavigationTransition({
   return 'crossfade';
 }
 
-export function useExperienceController({ experience, chapters = [] }) {
+export function useExperienceController({ experience, chapters = [], onHeroEnter = null }) {
   const [viewState, setViewState] = useState({
     stage: 'hero',
     chapterIndex: null,
@@ -83,6 +83,9 @@ export function useExperienceController({ experience, chapters = [] }) {
 
   const viewStateRef = useRef(viewState);
   viewStateRef.current = viewState;
+
+  const onHeroEnterRef = useRef(onHeroEnter);
+  onHeroEnterRef.current = onHeroEnter;
 
   const isTransitioningRef = useRef(false);
   const transitionIdRef = useRef(0);
@@ -214,6 +217,9 @@ export function useExperienceController({ experience, chapters = [] }) {
     if (chapters.length === 0) return false;
 
     if (current.stage === 'hero') {
+      if (typeof onHeroEnterRef.current === 'function' && onHeroEnterRef.current()) {
+        return true;
+      }
       return navigateTo({ stage: 'chapter', chapterIndex: 0 });
     }
     if (current.stage === 'chapter') {

@@ -12,6 +12,7 @@ export function HeroBand({
   isTouchMode,
   overlaysOpen,
   displayTitle,
+  displayTitleAlign = 'right-offset',
   bandEnterHint,
   accentColor,
   assetRegistry,
@@ -43,6 +44,7 @@ export function HeroBand({
     (isTouchMode ? isExpanded : !isAnyExpanded || isExpanded);
 
   const preloadMode = isTouchMode && !isExpanded ? 'none' : 'metadata';
+  const isCenteredTitle = displayTitleAlign === 'center';
 
   return (
     <div
@@ -72,7 +74,7 @@ export function HeroBand({
         flexBasis: '0%',
       }}
       className={[
-        'group relative w-full min-h-0 overflow-hidden border-b border-white/10 last:border-b-0 text-left cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--exp-accent,#F5E027)]',
+        'group relative w-full min-h-0 overflow-hidden border-b border-white/[0.08] last:border-b-0 text-left cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--exp-accent,#F5E027)]',
         isEntering && !isSelectedForEntry ? 'pointer-events-none' : '',
       ].join(' ')}
     >
@@ -101,24 +103,28 @@ export function HeroBand({
         className={[
           'pointer-events-none absolute inset-0 transition-opacity duration-500',
           isExpanded
-            ? 'bg-gradient-to-r from-[#080808]/75 via-[#080808]/20 to-[#080808]/55 opacity-100'
+            ? 'bg-gradient-to-r from-[#080808]/75 via-[#080808]/20 to-[#080808]/45 opacity-100'
             : 'bg-gradient-to-r from-[#080808]/88 via-[#080808]/45 to-[#080808]/65 opacity-95',
         ].join(' ')}
       />
 
-      {/* Active band large configurable display wordmark */}
+      {/* Active band oversized yellow display wordmark */}
       <div
         ref={wordmarkRef}
         aria-hidden={!isExpanded}
         style={{
           opacity: 0,
-          transform: 'translateY(14px) scale(0.98)',
+          transform: 'scale(0.96)',
           fontFamily: 'var(--exp-heading-font, var(--font-display))',
-          color: accentColor,
         }}
-        className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center"
+        className={[
+          'pointer-events-none absolute top-1/2 -translate-y-1/2 select-none',
+          isCenteredTitle
+            ? 'inset-x-6 text-center'
+            : 'left-4 right-4 text-center sm:left-[55%] sm:right-6 sm:text-left',
+        ].join(' ')}
       >
-        <span className="font-display uppercase tracking-tight leading-[0.88] text-[clamp(2.8rem,10.5vw,9rem)] drop-shadow-[0_6px_28px_rgba(0,0,0,0.65)] select-none">
+        <span className="block font-display uppercase text-[clamp(4.2rem,15vw,13.5rem)] leading-[0.80] tracking-[0.01em] text-[#F5E027] drop-shadow-[0_2px_12px_rgba(0,0,0,0.22)]">
           {displayTitle}
         </span>
       </div>

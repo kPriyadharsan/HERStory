@@ -14,6 +14,9 @@ describe('Global Shell, Preloader & Persistent PetalCanvas Verification', () => 
   let endCardMod;
   let transitionMod;
   let allLooksMod;
+  let heroBandsMod;
+  let bottomHintMod;
+  let controllerMod;
 
   before(async () => {
     vite = await createServer({
@@ -30,6 +33,9 @@ describe('Global Shell, Preloader & Persistent PetalCanvas Verification', () => 
     endCardMod = await vite.ssrLoadModule('/src/features/experience/components/EndCardStage.jsx');
     transitionMod = await vite.ssrLoadModule('/src/features/experience/components/TransitionDirector.jsx');
     allLooksMod = await vite.ssrLoadModule('/src/features/experience/components/AllLooksOverlay.jsx');
+    heroBandsMod = await vite.ssrLoadModule('/src/features/experience/components/HeroAccordionBands.jsx');
+    bottomHintMod = await vite.ssrLoadModule('/src/features/experience/components/BottomHintBar.jsx');
+    controllerMod = await vite.ssrLoadModule('/src/hooks/useExperienceController.js');
   });
 
   after(async () => {
@@ -151,5 +157,51 @@ describe('Global Shell, Preloader & Persistent PetalCanvas Verification', () => 
       })
     );
     assert.ok(allLooksHtml.includes('pt-[48px]'));
+  });
+
+  it('renders HeroAccordionBands with zero-gap bands, right-offset yellow display typography, and 3-column centered BottomHintBar', () => {
+    const exp = defaultExpMod.HER_EDITORIAL_PRESET;
+
+    const heroHtml = renderToStaticMarkup(
+      createElement(heroBandsMod.HeroAccordionBands, {
+        experience: exp,
+        chapters: exp.chapters,
+      })
+    );
+    assert.ok(heroHtml.includes('gap-0'));
+    assert.ok(heroHtml.includes('sm:left-[55%]'));
+    assert.ok(heroHtml.includes('text-[clamp(4.2rem,15vw,13.5rem)]'));
+    assert.ok(heroHtml.includes('leading-[0.80]'));
+    assert.ok(heroHtml.includes('drop-shadow-[0_2px_12px_rgba(0,0,0,0.22)]'));
+    assert.ok(heroHtml.includes('data-testid="hero-bottom-hint-bar"'));
+    assert.ok(heroHtml.includes('grid-cols-[1fr_auto_1fr]'));
+    assert.ok(heroHtml.includes('01 — 05'));
+
+    const centeredExp = {
+      ...exp,
+      hero: { ...exp.hero, displayTitleAlign: 'center' },
+    };
+    const centeredHtml = renderToStaticMarkup(
+      createElement(heroBandsMod.HeroAccordionBands, {
+        experience: centeredExp,
+        chapters: centeredExp.chapters,
+      })
+    );
+    assert.equal(centeredHtml.includes('sm:left-[55%]'), false);
+    assert.ok(centeredHtml.includes('inset-x-6 text-center'));
+
+    const hintHtml = renderToStaticMarkup(
+      createElement(bottomHintMod.BottomHintBar, {
+        hintText: 'SCROLL TO BEGIN',
+        subtitleText: 'IV · TIDE',
+        totalChapters: 5,
+      })
+    );
+    assert.ok(hintHtml.includes('h-[34px]'));
+    assert.ok(hintHtml.includes('IV · TIDE'));
+    assert.ok(hintHtml.includes('SCROLL TO BEGIN'));
+    assert.ok(hintHtml.includes('01 — 05'));
+    assert.ok(hintHtml.includes('<svg'));
+    assert.equal(typeof controllerMod.useExperienceController, 'function');
   });
 });

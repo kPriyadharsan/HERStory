@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_EXPERIENCE } from '../../data/defaultExperience.js';
 import { useAssetPreloader } from '../../hooks/useAssetPreloader.js';
 import { useAudioPlayer } from '../../hooks/useAudioPlayer.js';
@@ -31,6 +31,15 @@ export function ExperienceViewer({
     [experience]
   );
 
+  const heroEnterRef = useRef(null);
+
+  const handleHeroEnterViaBands = useCallback((targetIndex) => {
+    if (typeof heroEnterRef.current === 'function') {
+      return heroEnterRef.current(targetIndex);
+    }
+    return false;
+  }, []);
+
   const {
     stage,
     activeChapterIndex,
@@ -44,7 +53,11 @@ export function ExperienceViewer({
     replayStory,
     handleTransitionMidpoint,
     handleTransitionComplete,
-  } = useExperienceController({ experience, chapters });
+  } = useExperienceController({
+    experience,
+    chapters,
+    onHeroEnter: handleHeroEnterViaBands,
+  });
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAllLooksOpen, setIsAllLooksOpen] = useState(false);
@@ -91,9 +104,12 @@ export function ExperienceViewer({
         goToHero();
         return;
       }
+      if (stage === 'hero' && handleHeroEnterViaBands(nextIndex)) {
+        return;
+      }
       goToChapter(nextIndex);
     },
-    [goToChapter, goToHero]
+    [goToChapter, goToHero, handleHeroEnterViaBands, stage]
   );
 
   const handleToggleMenu = useCallback(() => {
@@ -209,6 +225,7 @@ export function ExperienceViewer({
         embedded={embedded}
         compactViewport={compactViewport}
         activeTransition={activeTransition}
+        heroEnterRef={heroEnterRef}
         onTransitionMidpoint={handleTransitionMidpoint}
         onTransitionComplete={handleTransitionComplete}
         onHeroBandEnter={handleHeroBandEnter}
