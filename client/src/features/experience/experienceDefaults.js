@@ -145,6 +145,7 @@ export function createDefaultEnding(overrides = {}) {
     letterBody: '',
     backToStartLabel: 'Back to Start',
     showDockedThumbnails: true,
+    finalMedia: null,
     ...(overrides && typeof overrides === 'object' ? overrides : {}),
   };
 }

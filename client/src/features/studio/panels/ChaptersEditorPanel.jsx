@@ -23,6 +23,7 @@ export function ChaptersEditorPanel({
   assetRegistry,
   onChange,
   onAssetUploaded,
+  onAssetReplaced,
   onDeleteAsset,
 }) {
   const chapters = experience.chapters || [];
@@ -307,6 +308,7 @@ export function ChaptersEditorPanel({
                 currentMedia={activeChapter.primaryMedia}
                 assets={assets}
                 onAssetCreated={onAssetUploaded}
+                onAssetReplaced={onAssetReplaced}
                 onDeleteAsset={onDeleteAsset}
                 onApplyMedia={(media) =>
                   patchChapter({
@@ -550,6 +552,7 @@ export function ChaptersEditorPanel({
                 kindHint="visual"
                 assets={assets}
                 onAssetCreated={onAssetUploaded}
+                onAssetReplaced={onAssetReplaced}
                 onDeleteAsset={onDeleteAsset}
                 onApplyMedia={handleAddGalleryItem}
               />

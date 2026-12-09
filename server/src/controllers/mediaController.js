@@ -1,27 +1,49 @@
+import jwt from 'jsonwebtoken';
+import { env } from '../config/env.js';
+import { verifySessionToken } from '../services/authService.js';
 import {
-  createSignedUploadParams,
+  appendUploadChunk,
+  completeChunkedUpload,
   deleteAssetForOwner,
+  initChunkedUpload,
   listAssetsForExperience,
-  registerAssetForExperience,
+  resolveAuthorizedMediaStream,
+  uploadBase64Single,
 } from '../services/mediaService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
-export const getUploadSignature = asyncHandler(async (req, res) => {
-  const { experienceId, resourceType } = req.body || {};
-  const data = await createSignedUploadParams({
+export const uploadSingle = asyncHandler(async (req, res) => {
+  const asset = await uploadBase64Single({
     ownerId: req.user.id,
-    experienceId,
-    resourceType,
+    ...(req.body || {}),
   });
-  res.status(200).json({ success: true, data });
+  res.status(201).json({ success: true, data: { asset } });
 });
 
-export const createAssetRecord = asyncHandler(async (req, res) => {
-  const { experienceId, ...payload } = req.body || {};
-  const asset = await registerAssetForExperience({
+export const initUpload = asyncHandler(async (req, res) => {
+  const session = await initChunkedUpload({
     ownerId: req.user.id,
-    experienceId,
-    payload,
+    ...(req.body || {}),
+  });
+  res.status(201).json({ success: true, data: session });
+});
+
+export const uploadChunk = asyncHandler(async (req, res) => {
+  const { uploadId, chunkIndex, base64Chunk } = req.body || {};
+  const result = await appendUploadChunk({
+    ownerId: req.user.id,
+    uploadId,
+    chunkIndex,
+    base64Chunk,
+  });
+  res.status(200).json({ success: true, data: result });
+});
+
+export const completeUpload = asyncHandler(async (req, res) => {
+  const { uploadId } = req.body || {};
+  const asset = await completeChunkedUpload({
+    ownerId: req.user.id,
+    uploadId,
   });
   res.status(201).json({ success: true, data: { asset } });
 });
@@ -41,4 +63,50 @@ export const removeAsset = asyncHandler(async (req, res) => {
     assetId: req.params.id,
   });
   res.status(200).json({ success: true, data: result });
+});
+
+export const streamMediaAsset = asyncHandler(async (req, res, next) => {
+  let viewerUserId = null;
+  const authToken = req.cookies?.[env.authCookieName] || '';
+  if (authToken) {
+    try {
+      const user = await verifySessionToken(authToken);
+      viewerUserId = user.id;
+    } catch {
+      viewerUserId = null;
+    }
+  }
+
+  const hasUnlockForSlug = (slug) => {
+    const viewToken = req.cookies?.[`ourstory_view_${slug}`];
+    if (!viewToken) return false;
+    try {
+      const payload = jwt.verify(viewToken, env.jwtSecret);
+      return payload?.slug === slug && payload?.purpose === 'viewer_unlock';
+    } catch {
+      return false;
+    }
+  };
+
+  const { statusCode, headers, stream } = await resolveAuthorizedMediaStream({
+    assetId: req.params.id,
+    viewerUserId,
+    hasUnlockForSlug,
+    rangeHeader: req.headers.range || '',
+  });
+
+  res.status(statusCode);
+  for (const [key, value] of Object.entries(headers)) {
+    res.setHeader(key, value);
+  }
+
+  stream.on('error', (err) => {
+    if (!res.headersSent) {
+      next(err);
+    } else {
+      res.destroy(err);
+    }
+  });
+
+  stream.pipe(res);
 });

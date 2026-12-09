@@ -6,6 +6,7 @@ export function MusicEditorPanel({
   assets,
   onPatchSection,
   onAssetUploaded,
+  onAssetReplaced,
   onDeleteAsset,
 }) {
   const audio = experience.audio || {};
@@ -52,6 +53,7 @@ export function MusicEditorPanel({
             currentMedia={audio}
             assets={assets}
             onAssetCreated={onAssetUploaded}
+            onAssetReplaced={onAssetReplaced}
             onDeleteAsset={onDeleteAsset}
             onApplyMedia={(media) =>
               onPatchSection('audio', {

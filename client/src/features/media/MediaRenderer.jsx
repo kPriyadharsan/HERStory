@@ -115,6 +115,11 @@ export function MediaRenderer({
     }
   };
 
+  const needsCredentials =
+    Boolean(resolved.url) &&
+    resolved.url.startsWith('http') &&
+    resolved.url.includes('/media/');
+
   const mediaStyle = {
     objectFit: effectiveObjectFit,
     objectPosition: effectiveObjectPosition,
@@ -217,6 +222,7 @@ export function MediaRenderer({
           key={resolved.url}
           src={resolved.url}
           poster={effectivePosterUrl || undefined}
+          crossOrigin={needsCredentials ? 'use-credentials' : undefined}
           autoPlay={autoPlay && shouldPlay}
           loop={loop}
           muted={muted}
@@ -246,6 +252,7 @@ export function MediaRenderer({
           key={resolved.url}
           src={resolved.url}
           alt={resolved.alt || chapterLabel || 'OurStory visual chapter'}
+          crossOrigin={needsCredentials ? 'use-credentials' : undefined}
           loading="lazy"
           decoding="async"
           onLoad={(event) => {

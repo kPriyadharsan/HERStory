@@ -1,6 +1,7 @@
-import { FolderOpen, Link2, Trash2, Upload } from 'lucide-react';
+import { FolderOpen, Trash2, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { uploadFileToExperience } from '../../services/mediaService.js';
+import { buildMediaStreamUrl } from '../../utils/experienceAdapter.js';
 import { AssetPickerModal } from './AssetPickerModal.jsx';
 
 export function MediaUploadControl({
@@ -12,6 +13,7 @@ export function MediaUploadControl({
   assets = [],
   onApplyMedia,
   onAssetCreated,
+  onAssetReplaced,
   onDeleteAsset,
   onClear,
 }) {
@@ -19,8 +21,19 @@ export function MediaUploadControl({
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [urlInputOpen, setUrlInputOpen] = useState(false);
-  const [manualUrl, setManualUrl] = useState('');
+
+  const applyAssetToField = (asset) => {
+    const assetId = asset._id || asset.id;
+    const streamUrl = asset.streamUrl || buildMediaStreamUrl(assetId);
+    onApplyMedia?.({
+      assetId,
+      kind: asset.resourceType,
+      format: asset.format || (asset.resourceType === 'audio' ? 'mp3' : asset.resourceType === 'video' ? 'mp4' : 'jpg'),
+      url: streamUrl,
+      posterAssetId: '',
+      posterUrl: '',
+    });
+  };
 
   const handleFileChange = async (event) => {
     const file = event.target.files?.[0];
@@ -35,59 +48,16 @@ export function MediaUploadControl({
       const asset = await uploadFileToExperience({
         experienceId,
         file,
-        kindHint: kindHint === 'audio' ? 'audio' : file.type.startsWith('video/') ? 'video' : 'image',
         onProgress: setProgress,
       });
 
       onAssetCreated?.(asset);
       applyAssetToField(asset);
     } catch (err) {
-      setError(
-        err.message ||
-          'Upload failed. Ensure Cloudinary environment variables are configured on the server.'
-      );
+      setError(err.message || 'Upload to MongoDB GridFS failed.');
     } finally {
       setUploading(false);
     }
-  };
-
-  const applyAssetToField = (asset) => {
-    const isAudio = asset.resourceType === 'audio';
-    const isVideo = asset.resourceType === 'video';
-    const format =
-      asset.mimeType?.split('/')[1]?.replace('mpeg', 'mp3') ||
-      (isAudio ? 'mp3' : isVideo ? 'mp4' : 'jpg');
-
-    onApplyMedia?.({
-      assetId: asset.publicId,
-      kind: isAudio ? 'audio' : isVideo ? 'video' : 'image',
-      format,
-      url: asset.secureUrl,
-      posterUrl: asset.posterUrl || '',
-      posterAssetId: asset.posterUrl ? `${asset.publicId}-poster` : '',
-    });
-  };
-
-  const handleApplyManualUrl = (e) => {
-    e.preventDefault();
-    const trimmed = manualUrl.trim();
-    if (!trimmed) return;
-    if (/^data:[^;]+;base64,/i.test(trimmed)) {
-      setError('Base64 data URIs are not permitted. Use an HTTPS media URL or Cloudinary upload.');
-      return;
-    }
-    const lower = trimmed.toLowerCase();
-    const isAudio = kindHint === 'audio' || /\.(mp3|wav|aac)(\?|$)/.test(lower);
-    const isVideo = !isAudio && /\.(mp4|webm)(\?|$)/.test(lower);
-    onApplyMedia?.({
-      assetId: `external-${Date.now().toString(36)}`,
-      kind: isAudio ? 'audio' : isVideo ? 'video' : 'image',
-      format: isAudio ? 'mp3' : isVideo ? 'mp4' : 'jpg',
-      url: trimmed,
-    });
-    setManualUrl('');
-    setUrlInputOpen(false);
-    setError('');
   };
 
   const hasAssignedMedia = Boolean(
@@ -121,16 +91,7 @@ export function MediaUploadControl({
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-white/15 font-ui text-[10px] uppercase tracking-[0.16em] text-[#F5F3EE] hover:border-[#F5E027] hover:text-[#F5E027] transition-colors cursor-pointer"
           >
             <FolderOpen className="w-3 h-3" />
-            <span>Library</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setUrlInputOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1 px-2 py-1.5 border border-white/15 font-ui text-[10px] uppercase tracking-[0.16em] text-[#8E8C88] hover:text-[#F5F3EE] cursor-pointer"
-          >
-            <Link2 className="w-3 h-3" />
-            <span>URL</span>
+            <span>Media Library</span>
           </button>
 
           {hasAssignedMedia && typeof onClear === 'function' ? (
@@ -140,7 +101,7 @@ export function MediaUploadControl({
               className="inline-flex items-center gap-1 px-2 py-1.5 border border-white/15 font-ui text-[10px] uppercase tracking-[0.16em] text-[#8E8C88] hover:text-red-300 hover:border-red-400/50 cursor-pointer"
             >
               <Trash2 className="w-3 h-3" />
-              <span>Clear</span>
+              <span>Remove</span>
             </button>
           ) : null}
         </div>
@@ -155,33 +116,19 @@ export function MediaUploadControl({
         </div>
       ) : null}
 
-      {urlInputOpen ? (
-        <form onSubmit={handleApplyManualUrl} className="flex items-center gap-2">
-          <input
-            type="url"
-            value={manualUrl}
-            onChange={(e) => setManualUrl(e.target.value)}
-            placeholder="https://res.cloudinary.com/..."
-            className="flex-1 bg-[#080808] border border-white/15 px-3 py-1.5 text-xs font-mono text-[#F5F3EE] focus:outline-none focus:border-[#F5E027]"
-          />
-          <button
-            type="submit"
-            className="px-3 py-1.5 border border-[#F5E027] text-[#F5E027] font-ui text-[10px] uppercase tracking-[0.16em] cursor-pointer"
-          >
-            Apply
-          </button>
-        </form>
-      ) : null}
-
       {error ? (
         <p className="text-[11px] text-red-300 leading-snug">{error}</p>
       ) : null}
 
       <AssetPickerModal
         isOpen={pickerOpen}
+        experienceId={experienceId}
         assets={assets}
         filterKind={kindHint}
+        selectionMode
         onSelect={applyAssetToField}
+        onAssetCreated={onAssetCreated}
+        onAssetReplaced={onAssetReplaced}
         onDeleteAsset={onDeleteAsset}
         onClose={() => setPickerOpen(false)}
       />

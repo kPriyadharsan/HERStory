@@ -295,6 +295,7 @@ const experienceSchema = new mongoose.Schema(
       letterBody: { type: String, trim: true, maxlength: 4000, default: '' },
       backToStartLabel: { type: String, trim: true, maxlength: 40, default: 'Back to Start' },
       showDockedThumbnails: { type: Boolean, default: true },
+      finalMedia: { type: mediaRefSchema, default: null },
     },
     privacy: {
       isPublic: { type: Boolean, default: false },

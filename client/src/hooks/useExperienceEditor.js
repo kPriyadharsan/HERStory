@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { validateExperience } from '../features/experience/experienceUtils.js';
 import { getExperienceById, updateExperience } from '../services/experienceService.js';
 import { deleteExperienceAsset, listExperienceAssets } from '../services/mediaService.js';
@@ -7,6 +7,8 @@ import {
   fromApiExperience,
   toApiExperiencePayload,
 } from '../utils/experienceAdapter.js';
+
+const AUTOSAVE_DEBOUNCE_MS = 1200;
 
 export function useExperienceEditor(experienceId) {
   const [experience, setExperience] = useState(null);
@@ -18,9 +20,15 @@ export function useExperienceEditor(experienceId) {
   const [saveError, setSaveError] = useState('');
   const [lastSavedAt, setLastSavedAt] = useState(null);
 
-  // Reload isolated experience + project-scoped assets whenever experienceId changes
+  const autosaveTimerRef = useRef(null);
+
   useEffect(() => {
     let active = true;
+    if (autosaveTimerRef.current) {
+      window.clearTimeout(autosaveTimerRef.current);
+      autosaveTimerRef.current = null;
+    }
+
     setExperience(null);
     setAssets([]);
     setIsDirty(false);
@@ -95,19 +103,33 @@ export function useExperienceEditor(experienceId) {
 
   const addUploadedAsset = useCallback((asset) => {
     if (!asset) return;
+    const assetId = asset._id || asset.id;
     setAssets((prev) => {
-      const exists = prev.some((item) => item._id === asset._id || item.publicId === asset.publicId);
+      const exists = prev.some((item) => (item._id || item.id) === assetId);
       return exists ? prev : [asset, ...prev];
     });
   }, []);
 
+  const replaceAssetInList = useCallback((updatedAsset) => {
+    if (!updatedAsset) return;
+    const updatedId = updatedAsset._id || updatedAsset.id;
+    setAssets((prev) =>
+      prev.map((item) => ((item._id || item.id) === updatedId ? updatedAsset : item))
+    );
+  }, []);
+
   const removeAssetById = useCallback(async (assetId) => {
     await deleteExperienceAsset(assetId);
-    setAssets((prev) => prev.filter((item) => item._id !== assetId));
+    setAssets((prev) => prev.filter((item) => (item._id || item.id) !== assetId));
   }, []);
 
   const saveNow = useCallback(
     async (overrideExperience = null) => {
+      if (autosaveTimerRef.current) {
+        window.clearTimeout(autosaveTimerRef.current);
+        autosaveTimerRef.current = null;
+      }
+
       const target = overrideExperience || experience;
       if (!target || !experienceId) return null;
 
@@ -132,6 +154,31 @@ export function useExperienceEditor(experienceId) {
     [experience, experienceId]
   );
 
+  // Debounced autosave when valid edits occur
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      !isDirty ||
+      saving ||
+      loading ||
+      !experience ||
+      !validation.valid
+    ) {
+      return undefined;
+    }
+
+    autosaveTimerRef.current = window.setTimeout(() => {
+      saveNow();
+    }, AUTOSAVE_DEBOUNCE_MS);
+
+    return () => {
+      if (autosaveTimerRef.current) {
+        window.clearTimeout(autosaveTimerRef.current);
+        autosaveTimerRef.current = null;
+      }
+    };
+  }, [experience, isDirty, loading, saveNow, saving, validation.valid]);
+
   return {
     experience,
     assets,
@@ -146,6 +193,7 @@ export function useExperienceEditor(experienceId) {
     applyExperienceUpdate,
     patchSection,
     addUploadedAsset,
+    replaceAssetInList,
     removeAssetById,
     saveNow,
   };

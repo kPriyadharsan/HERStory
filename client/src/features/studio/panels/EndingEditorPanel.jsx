@@ -1,6 +1,16 @@
 import { SECONDARY_CTA_MODES } from '../../experience/experienceSchema.js';
+import { MediaRenderer } from '../../media/MediaRenderer.jsx';
+import { MediaUploadControl } from '../MediaUploadControl.jsx';
 
-export function EndingEditorPanel({ experience, onPatchSection }) {
+export function EndingEditorPanel({
+  experience,
+  assets = [],
+  assetRegistry = {},
+  onPatchSection,
+  onAssetUploaded,
+  onAssetReplaced,
+  onDeleteAsset,
+}) {
   const ending = experience.ending || {};
 
   return (
@@ -189,6 +199,42 @@ export function EndingEditorPanel({ experience, onPatchSection }) {
           />
           <span>Show vertical chapter thumbnail column on the left</span>
         </label>
+
+        {/* Final Gallery / Keepsake Media */}
+        <div className="border-t border-white/10 pt-5 space-y-4">
+          <MediaUploadControl
+            experienceId={experience.id}
+            label="Final Keepsake Media (Optional Closing Frame)"
+            kindHint="visual"
+            currentMedia={ending.finalMedia}
+            assets={assets}
+            onAssetCreated={onAssetUploaded}
+            onAssetReplaced={onAssetReplaced}
+            onDeleteAsset={onDeleteAsset}
+            onApplyMedia={(media) =>
+              onPatchSection('ending', {
+                finalMedia: {
+                  ...(ending.finalMedia || {}),
+                  ...media,
+                  objectFit: 'cover',
+                  objectPosition: 'center',
+                },
+              })
+            }
+            onClear={() => onPatchSection('ending', { finalMedia: null })}
+          />
+
+          {ending.finalMedia?.url || ending.finalMedia?.assetId ? (
+            <div className="w-56 aspect-video bg-[#080808] border border-white/15 overflow-hidden">
+              <MediaRenderer
+                media={ending.finalMedia}
+                assetRegistry={assetRegistry}
+                shouldPlay={false}
+                preloadMode="metadata"
+              />
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   );

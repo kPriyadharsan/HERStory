@@ -10,12 +10,19 @@ import {
 } from '../features/experience/experienceDefaults.js';
 import { calculateChapterIndices } from '../features/experience/experienceUtils.js';
 
+export function buildMediaStreamUrl(assetId) {
+  if (!assetId) return '';
+  const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
+  return `${apiBase}/media/${assetId}/stream`;
+}
+
 export function fromApiExperience(doc) {
   if (!doc || typeof doc !== 'object') return null;
 
-  const rawChapters = Array.isArray(doc.chapters) && doc.chapters.length > 0
-    ? doc.chapters.map((ch, idx) => createDefaultChapter(ch, idx))
-    : [createDefaultChapter({}, 0)];
+  const rawChapters =
+    Array.isArray(doc.chapters) && doc.chapters.length > 0
+      ? doc.chapters.map((ch, idx) => createDefaultChapter(ch, idx))
+      : [createDefaultChapter({}, 0)];
 
   const brandWordmark = doc.branding?.brandWordmark || doc.brandWordmark || 'OURSTORY';
   const musicSource = doc.music || doc.audio || {};
@@ -32,7 +39,10 @@ export function fromApiExperience(doc) {
     preloader: createDefaultPreloader({
       ...(doc.preloader || {}),
       wordmark: doc.preloader?.wordmark || doc.branding?.loaderText || brandWordmark,
-      subtitle: doc.preloader?.subtitle || doc.branding?.loaderSubtitle || 'AN EDITORIAL FILM IN CHAPTERS',
+      subtitle:
+        doc.preloader?.subtitle ||
+        doc.branding?.loaderSubtitle ||
+        'AN EDITORIAL FILM IN CHAPTERS',
     }),
     hero: createDefaultHero(doc.hero),
     chapters: calculateChapterIndices(rawChapters),
@@ -123,7 +133,10 @@ export function toApiExperiencePayload(exp) {
     gallery: Array.isArray(exp.gallery) ? exp.gallery : [],
     music: exp.audio,
     effects: exp.effects,
-    ending: exp.ending,
+    ending: {
+      ...(exp.ending || {}),
+      finalMedia: cleanMediaRefForApi(exp.ending?.finalMedia),
+    },
     privacy,
   };
 }
@@ -133,25 +146,22 @@ export function buildAssetRegistryFromAssets(assets = []) {
   if (!Array.isArray(assets)) return registry;
 
   for (const asset of assets) {
-    if (!asset?.secureUrl) continue;
-    const normalizedKind =
-      asset.resourceType === 'video'
-        ? 'video'
-        : asset.resourceType === 'audio'
-          ? 'audio'
-          : 'image';
+    const assetId = asset?._id || asset?.id;
+    if (!assetId) continue;
+
+    const streamUrl = buildMediaStreamUrl(assetId);
     const entry = {
-      url: asset.secureUrl,
-      posterUrl: asset.posterUrl || '',
-      kind: normalizedKind,
-      format: asset.mimeType?.split('/')[1] || '',
+      url: streamUrl,
+      posterUrl: '',
+      kind: asset.resourceType || 'image',
+      format: asset.format || '',
+      filename: asset.filename || '',
+      bytes: asset.bytes || 0,
+      duration: asset.duration || null,
     };
-    if (asset.publicId) {
-      registry[asset.publicId] = entry;
-    }
-    if (asset._id) {
-      registry[asset._id] = entry;
-    }
+
+    registry[assetId] = entry;
   }
+
   return registry;
 }

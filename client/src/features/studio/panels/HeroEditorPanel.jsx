@@ -11,6 +11,7 @@ export function HeroEditorPanel({
   onChange,
   onPatchSection,
   onAssetUploaded,
+  onAssetReplaced,
   onDeleteAsset,
 }) {
   const hero = experience.hero || {};
@@ -183,6 +184,7 @@ export function HeroEditorPanel({
                     currentMedia={chapter.heroPreviewMedia}
                     assets={assets}
                     onAssetCreated={onAssetUploaded}
+                    onAssetReplaced={onAssetReplaced}
                     onDeleteAsset={onDeleteAsset}
                     onApplyMedia={(media) => handleUpdateBandMedia(chapter, media)}
                     onClear={() =>

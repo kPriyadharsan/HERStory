@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
-import { Asset } from '../models/Asset.js';
+import { deleteAssetsForExperience } from './mediaService.js';
 import { Experience } from '../models/Experience.js';
 import { ApiError } from '../utils/ApiError.js';
 import { buildDefaultExperienceDocument } from '../utils/defaultExperience.js';
@@ -171,7 +171,7 @@ export async function updateExperienceForOwner(ownerId, experienceId, rawBody = 
 
 export async function deleteExperienceForOwner(ownerId, experienceId) {
   const doc = await findOwnedExperienceDoc(ownerId, experienceId);
-  await Asset.deleteMany({ experienceId: doc._id, ownerId });
+  await deleteAssetsForExperience(ownerId, doc._id);
   await doc.deleteOne();
   return { deleted: true, id: doc._id.toString() };
 }

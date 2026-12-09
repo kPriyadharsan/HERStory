@@ -245,6 +245,21 @@ export function EndCardStage({
               </p>
             ) : null}
 
+            {ending.finalMedia && (ending.finalMedia.url || ending.finalMedia.assetId) ? (
+              <div
+                data-end-reveal
+                className="w-full max-w-sm aspect-video border border-white/15 bg-[#0D0D0F] overflow-hidden"
+              >
+                <MediaRenderer
+                  media={ending.finalMedia}
+                  assetRegistry={assetRegistry}
+                  objectFit={ending.finalMedia.objectFit || 'cover'}
+                  objectPosition={ending.finalMedia.objectPosition || 'center'}
+                  chapterLabel={ending.headline || experience?.title}
+                />
+              </div>
+            ) : null}
+
             {/* Primary & Secondary CTAs + Back to start */}
             <div
               data-end-reveal

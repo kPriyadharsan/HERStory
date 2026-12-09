@@ -299,6 +299,7 @@ export const EXPERIENCE_SCHEMA = Object.freeze({
     letterBody: { type: 'string', required: false, default: '' },
     backToStartLabel: { type: 'string', required: false, default: 'Back to Start' },
     showDockedThumbnails: { type: 'boolean', default: true },
+    finalMedia: { type: 'object', schema: MEDIA_REF_SCHEMA, required: false, nullable: true, default: null },
   }),
   publishing: Object.freeze({
     slug: { type: 'string', required: true },

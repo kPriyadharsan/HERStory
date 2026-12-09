@@ -8,6 +8,7 @@ export function GalleryEditorPanel({
   assetRegistry,
   onChange,
   onAssetUploaded,
+  onAssetReplaced,
   onDeleteAsset,
 }) {
   const gallery = experience.gallery || [];
@@ -49,6 +50,7 @@ export function GalleryEditorPanel({
           kindHint="visual"
           assets={assets}
           onAssetCreated={onAssetUploaded}
+          onAssetReplaced={onAssetReplaced}
           onDeleteAsset={onDeleteAsset}
           onApplyMedia={handleAddGalleryItem}
         />

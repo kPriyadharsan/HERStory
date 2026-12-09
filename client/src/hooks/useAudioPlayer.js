@@ -38,7 +38,11 @@ export function useAudioPlayer(audioConfig, assetRegistry = {}) {
       return undefined;
     }
 
-    const audio = new window.Audio(sourceUrl);
+    const audio = new window.Audio();
+    if (sourceUrl.startsWith('http') && sourceUrl.includes('/media/')) {
+      audio.crossOrigin = 'use-credentials';
+    }
+    audio.src = sourceUrl;
     audio.loop = shouldLoop;
     audio.volume = targetVolume;
     audio.preload = 'metadata';

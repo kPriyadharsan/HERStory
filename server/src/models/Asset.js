@@ -16,33 +16,36 @@ const assetSchema = new mongoose.Schema(
     },
     provider: {
       type: String,
-      enum: ['cloudinary', 'external', 'placeholder'],
-      default: 'cloudinary',
+      enum: ['gridfs'],
+      default: 'gridfs',
     },
-    publicId: {
-      type: String,
-      required: [true, 'Asset publicId is required.'],
-      trim: true,
+    gridfsFileId: {
+      type: mongoose.Schema.Types.ObjectId,
+      required: [true, 'GridFS file ID is required.'],
+      index: true,
     },
-    secureUrl: {
+    filename: {
       type: String,
-      required: [true, 'Asset secureUrl is required.'],
+      required: [true, 'Filename is required.'],
       trim: true,
-    },
-    posterUrl: {
-      type: String,
-      trim: true,
-      default: '',
+      maxlength: 255,
     },
     resourceType: {
       type: String,
-      enum: ['image', 'video', 'audio', 'raw'],
+      enum: ['image', 'video', 'audio'],
       required: [true, 'Resource type is required.'],
     },
     mimeType: {
       type: String,
+      required: [true, 'MIME type is required.'],
       trim: true,
-      default: '',
+      lowercase: true,
+    },
+    format: {
+      type: String,
+      required: [true, 'Format is required.'],
+      trim: true,
+      lowercase: true,
     },
     width: {
       type: Number,
@@ -58,16 +61,16 @@ const assetSchema = new mongoose.Schema(
     },
     bytes: {
       type: Number,
-      default: null,
+      required: [true, 'Byte length is required.'],
+      min: 1,
     },
   },
   {
-    timestamps: { createdAt: true, updatedAt: false },
+    timestamps: true,
     versionKey: false,
   }
 );
 
 assetSchema.index({ ownerId: 1, experienceId: 1, createdAt: -1 });
-assetSchema.index({ publicId: 1 });
 
 export const Asset = mongoose.models.Asset || mongoose.model('Asset', assetSchema);

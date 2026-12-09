@@ -4,6 +4,7 @@ import {
   Check,
   ExternalLink,
   Film,
+  FolderOpen,
   Globe,
   Image as ImageIcon,
   Layers,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AssetPickerModal } from '../features/studio/AssetPickerModal.jsx';
 import { AnimationsEditorPanel } from '../features/studio/panels/AnimationsEditorPanel.jsx';
 import { ChaptersEditorPanel } from '../features/studio/panels/ChaptersEditorPanel.jsx';
 import { EndingEditorPanel } from '../features/studio/panels/EndingEditorPanel.jsx';
@@ -46,6 +48,7 @@ export function StudioPage() {
 
   const [activeSection, setActiveSection] = useState('general');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [mediaLibraryOpen, setMediaLibraryOpen] = useState(false);
 
   const {
     experience,
@@ -60,6 +63,7 @@ export function StudioPage() {
     applyExperienceUpdate,
     patchSection,
     addUploadedAsset,
+    replaceAssetInList,
     removeAssetById,
     saveNow,
   } = useExperienceEditor(id);
@@ -182,6 +186,15 @@ export function StudioPage() {
 
           <button
             type="button"
+            onClick={() => setMediaLibraryOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-white/15 font-ui text-[10px] uppercase tracking-[0.18em] text-[#F5F3EE] hover:border-[#F5E027] hover:text-[#F5E027] transition-colors cursor-pointer"
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Media Library ({assets.length})</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => saveNow()}
             disabled={saving}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#F5E027] text-[#080808] font-ui text-[10px] uppercase tracking-[0.18em] font-semibold disabled:opacity-50 cursor-pointer"
@@ -276,6 +289,7 @@ export function StudioPage() {
               onChange={applyExperienceUpdate}
               onPatchSection={patchSection}
               onAssetUploaded={addUploadedAsset}
+              onAssetReplaced={replaceAssetInList}
               onDeleteAsset={removeAssetById}
             />
           ) : null}
@@ -287,6 +301,7 @@ export function StudioPage() {
               assetRegistry={assetRegistry}
               onChange={applyExperienceUpdate}
               onAssetUploaded={addUploadedAsset}
+              onAssetReplaced={replaceAssetInList}
               onDeleteAsset={removeAssetById}
             />
           ) : null}
@@ -298,6 +313,7 @@ export function StudioPage() {
               assetRegistry={assetRegistry}
               onChange={applyExperienceUpdate}
               onAssetUploaded={addUploadedAsset}
+              onAssetReplaced={replaceAssetInList}
               onDeleteAsset={removeAssetById}
             />
           ) : null}
@@ -308,6 +324,7 @@ export function StudioPage() {
               assets={assets}
               onPatchSection={patchSection}
               onAssetUploaded={addUploadedAsset}
+              onAssetReplaced={replaceAssetInList}
               onDeleteAsset={removeAssetById}
             />
           ) : null}
@@ -330,7 +347,12 @@ export function StudioPage() {
           {activeSection === 'ending' ? (
             <EndingEditorPanel
               experience={experience}
+              assets={assets}
+              assetRegistry={assetRegistry}
               onPatchSection={patchSection}
+              onAssetUploaded={addUploadedAsset}
+              onAssetReplaced={replaceAssetInList}
+              onDeleteAsset={removeAssetById}
             />
           ) : null}
 
@@ -343,6 +365,17 @@ export function StudioPage() {
           ) : null}
         </main>
       </div>
+
+      <AssetPickerModal
+        isOpen={mediaLibraryOpen}
+        experienceId={experience.id}
+        assets={assets}
+        selectionMode={false}
+        onAssetCreated={addUploadedAsset}
+        onAssetReplaced={replaceAssetInList}
+        onDeleteAsset={removeAssetById}
+        onClose={() => setMediaLibraryOpen(false)}
+      />
     </div>
   );
 }

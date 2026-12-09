@@ -56,16 +56,6 @@ if (isPlaceholderSecret && nodeEnv !== 'test') {
 
 const jwtExpiresIn = process.env.JWT_EXPIRES_IN?.trim() || '7d';
 
-const cloudinaryCloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim() || '';
-const cloudinaryApiKey = process.env.CLOUDINARY_API_KEY?.trim() || '';
-const cloudinaryApiSecret = process.env.CLOUDINARY_API_SECRET?.trim() || '';
-
-const isCloudinaryConfigured =
-  Boolean(cloudinaryCloudName && cloudinaryApiKey && cloudinaryApiSecret) &&
-  cloudinaryCloudName !== 'your_cloud_name' &&
-  cloudinaryApiKey !== 'your_api_key' &&
-  cloudinaryApiSecret !== 'your_api_secret';
-
 export const env = {
   nodeEnv,
   isProduction,
@@ -76,10 +66,4 @@ export const env = {
   jwtExpiresIn,
   authCookieName: process.env.AUTH_COOKIE_NAME?.trim() || 'ourstory_token',
   cookieMaxAgeMs: parseDurationMs(jwtExpiresIn),
-  cloudinary: {
-    cloudName: cloudinaryCloudName,
-    apiKey: cloudinaryApiKey,
-    apiSecret: cloudinaryApiSecret,
-    configured: isCloudinaryConfigured,
-  },
 };
