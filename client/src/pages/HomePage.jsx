@@ -76,31 +76,37 @@ export function HomePage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={refetch}
-                className="px-4 py-2 text-xs uppercase tracking-[0.18em] border border-[#F5F3EE]/20 text-[#F5F3EE] hover:border-[#F5E027] hover:text-[#F5E027] transition-colors cursor-pointer"
-              >
-                Ping API
-              </button>
               <Link
-                to="/engine-test"
+                to="/dashboard"
+                className="px-4 py-2 text-xs uppercase tracking-[0.18em] bg-[#F5E027] text-[#080808] font-semibold hover:opacity-90 transition-opacity"
+              >
+                Creator Studio
+              </Link>
+              <Link
+                to="/login"
                 className="px-4 py-2 text-xs uppercase tracking-[0.18em] border border-[#F5F3EE]/20 text-[#F5F3EE] hover:border-[#F5E027] hover:text-[#F5E027] transition-colors"
               >
-                Engine Test
+                Sign In
               </Link>
               <Link
                 to="/experience"
-                className="px-4 py-2 text-xs uppercase tracking-[0.18em] bg-[#F5E027] text-[#080808] font-medium hover:opacity-90 transition-opacity"
+                className="px-4 py-2 text-xs uppercase tracking-[0.18em] border border-[#F5F3EE]/20 text-[#F5F3EE] hover:border-[#F5E027] hover:text-[#F5E027] transition-colors"
               >
-                Experience Shell
+                Demo Shell
               </Link>
               <Link
-                to="/status"
+                to="/engine-test"
                 className="px-4 py-2 text-xs uppercase tracking-[0.18em] border border-[#F5F3EE]/20 text-[#8E8C88] hover:border-[#F5E027] hover:text-[#F5E027] transition-colors"
               >
-                Route Check
+                Engine Test
               </Link>
+              <button
+                type="button"
+                onClick={refetch}
+                className="px-4 py-2 text-xs uppercase tracking-[0.18em] border border-[#F5F3EE]/20 text-[#8E8C88] hover:border-[#F5E027] hover:text-[#F5E027] transition-colors cursor-pointer"
+              >
+                Ping API
+              </button>
             </div>
           </div>
         </div>
