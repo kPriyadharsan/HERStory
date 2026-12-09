@@ -64,6 +64,21 @@ export function createDefaultNavigation(overrides = {}) {
     showAudioToggle: true,
     showMenuButton: true,
     itemsFromChapters: true,
+    overviewLabel: 'OVERVIEW',
+    allLooksLabel: 'ALL LOOKS',
+    menuLabel: 'MENU',
+    closeLabel: 'CLOSE',
+    ...(overrides && typeof overrides === 'object' ? overrides : {}),
+  };
+}
+
+export function createDefaultPreloader(overrides = {}) {
+  return {
+    enabled: true,
+    wordmark: '',
+    subtitle: 'AN EDITORIAL FILM IN CHAPTERS',
+    minDurationMs: 1100,
+    maxWaitMs: 3200,
     ...(overrides && typeof overrides === 'object' ? overrides : {}),
   };
 }
@@ -249,6 +264,7 @@ export function createBaseExperience(overrides = {}) {
       'An editorial chapter-by-chapter story built with replaceable media and typography.',
     theme: createDefaultTheme(source.theme),
     navigation: createDefaultNavigation(source.navigation),
+    preloader: createDefaultPreloader(source.preloader),
     hero: createDefaultHero(source.hero),
     chapters,
     effects: createDefaultEffects(source.effects),

@@ -75,7 +75,7 @@ export function HomePage() {
               )}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={refetch}
@@ -84,8 +84,20 @@ export function HomePage() {
                 Ping API
               </button>
               <Link
-                to="/status"
+                to="/engine-test"
+                className="px-4 py-2 text-xs uppercase tracking-[0.18em] border border-[#F5F3EE]/20 text-[#F5F3EE] hover:border-[#F5E027] hover:text-[#F5E027] transition-colors"
+              >
+                Engine Test
+              </Link>
+              <Link
+                to="/experience"
                 className="px-4 py-2 text-xs uppercase tracking-[0.18em] bg-[#F5E027] text-[#080808] font-medium hover:opacity-90 transition-opacity"
+              >
+                Experience Shell
+              </Link>
+              <Link
+                to="/status"
+                className="px-4 py-2 text-xs uppercase tracking-[0.18em] border border-[#F5F3EE]/20 text-[#8E8C88] hover:border-[#F5E027] hover:text-[#F5E027] transition-colors"
               >
                 Route Check
               </Link>

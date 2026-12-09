@@ -204,6 +204,17 @@ export const EXPERIENCE_SCHEMA = Object.freeze({
     showAudioToggle: { type: 'boolean', default: true },
     showMenuButton: { type: 'boolean', default: true },
     itemsFromChapters: { type: 'boolean', default: true },
+    overviewLabel: { type: 'string', required: false, default: 'OVERVIEW' },
+    allLooksLabel: { type: 'string', required: false, default: 'ALL LOOKS' },
+    menuLabel: { type: 'string', required: false, default: 'MENU' },
+    closeLabel: { type: 'string', required: false, default: 'CLOSE' },
+  }),
+  preloader: Object.freeze({
+    enabled: { type: 'boolean', default: true },
+    wordmark: { type: 'string', required: false, default: '' },
+    subtitle: { type: 'string', required: false, default: 'AN EDITORIAL FILM IN CHAPTERS' },
+    minDurationMs: { type: 'number', min: 0, max: 10000, default: 1100 },
+    maxWaitMs: { type: 'number', min: 500, max: 30000, default: 3200 },
   }),
   hero: Object.freeze({
     enabled: { type: 'boolean', default: true },

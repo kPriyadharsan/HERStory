@@ -7,6 +7,7 @@
   --color-text-primary: #f5f3ee;
   --color-text-secondary: #8e8c88;
   --color-border-hairline: rgba(245, 243, 238, 0.12);
+  --color-border-subtle: rgba(255, 255, 255, 0.1);
 
   --font-display: 'Anton', 'Oswald', sans-serif;
   --font-serif: 'Cormorant Garamond', Georgia, serif;
@@ -34,4 +35,8 @@
 
 .font-ui {
   font-family: var(--font-sans);
+}
+
+.border-hairline {
+  border-color: var(--color-border-subtle);
 }

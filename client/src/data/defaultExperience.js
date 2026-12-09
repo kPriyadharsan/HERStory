@@ -228,6 +228,13 @@ function buildDefaultExperience(overrides = {}) {
     recipientName: 'Partner Name',
     introduction:
       'A customizable five-chapter visual experience ready for your own photographs, clips, music, and dedication.',
+    preloader: {
+      enabled: true,
+      wordmark: 'OURSTORY',
+      subtitle: 'FIVE CHAPTERS · CURATED FOR YOU',
+      minDurationMs: 1100,
+      maxWaitMs: 3200,
+    },
     hero: {
       enabled: true,
       layout: 'horizontal-bands',
@@ -283,6 +290,7 @@ export function createDefaultExperience(overrides = {}) {
     ...overrides,
     theme: { ...fresh.theme, ...(overrides.theme || {}) },
     navigation: { ...fresh.navigation, ...(overrides.navigation || {}) },
+    preloader: { ...fresh.preloader, ...(overrides.preloader || {}) },
     hero: { ...fresh.hero, ...(overrides.hero || {}) },
     effects: { ...fresh.effects, ...(overrides.effects || {}) },
     audio: { ...fresh.audio, ...(overrides.audio || {}) },
