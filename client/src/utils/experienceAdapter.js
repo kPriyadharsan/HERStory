@@ -125,7 +125,8 @@ export function toApiExperiencePayload(exp) {
       title: ch.title,
       navLabel: ch.navLabel,
       caption: ch.caption,
-      accentColor: ch.accentColor || null,
+      microSpecs: Array.isArray(ch.microSpecs) ? ch.microSpecs : [],
+      accentColor: ch.accentColor ?? null,
       mediaType: ch.mediaType,
       primaryMedia: cleanMediaRefForApi(ch.primaryMedia),
       heroPreviewMedia: cleanMediaRefForApi(ch.heroPreviewMedia),
@@ -135,9 +136,12 @@ export function toApiExperiencePayload(exp) {
       transitionType: ch.transitionType || 'bloom-dissolve',
       showOverlayDisplayText: Boolean(ch.showOverlayDisplayText),
       overlayDisplayText: ch.overlayDisplayText || '',
+      overlayDisplayPosition: ch.overlayDisplayPosition || 'bottom-center',
+      calloutMode: ch.calloutMode || 'sequential',
       callouts: Array.isArray(ch.callouts) ? ch.callouts : [],
       gallery: Array.isArray(ch.gallery) ? ch.gallery : [],
       animation: ch.animation,
+      petals: ch.petals || null,
       particles: ch.particles || null,
     })),
     gallery: Array.isArray(exp.gallery) ? exp.gallery : [],
@@ -145,6 +149,9 @@ export function toApiExperiencePayload(exp) {
     effects: exp.effects,
     ending: {
       ...(exp.ending || {}),
+      digitals: Array.isArray(exp.ending?.digitals)
+        ? exp.ending.digitals.map(cleanMediaRefForApi).filter(Boolean)
+        : [],
       finalMedia: cleanMediaRefForApi(exp.ending?.finalMedia),
     },
     privacy,

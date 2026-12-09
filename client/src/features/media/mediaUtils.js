@@ -20,6 +20,23 @@ const VALID_KINDS = new Set(['image', 'video', 'audio']);
 const PLACEHOLDER_PREFIX = 'placeholder-';
 const DATA_URI_PATTERN = /^\s*data:/i;
 const BASE64_DATA_URI_PATTERN = /^\s*data:[^;]*;base64,/i;
+const URL_SCHEME_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+
+/**
+ * Checks whether a value is a local static path (e.g. "/media/dawn.mp4", "./assets/still.jpg")
+ * rather than a remote URL, protocol-relative URL, or data URI.
+ */
+export function isLocalMediaPath(value) {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed || DATA_URI_PATTERN.test(trimmed) || trimmed.startsWith('//')) {
+    return false;
+  }
+  if (trimmed.startsWith('/') || trimmed.startsWith('./') || trimmed.startsWith('../')) {
+    return true;
+  }
+  return !URL_SCHEME_PATTERN.test(trimmed);
+}
 
 /**
  * Checks whether a value is a data URI / embedded base64 payload.
@@ -217,6 +234,7 @@ export function resolveMediaAsset(mediaRef, assetRegistry = {}) {
       status: 'missing',
       isPlaceholder: false,
       isBase64: false,
+      isLocal: false,
       assetId: '',
       kind: null,
       format: null,
@@ -276,6 +294,7 @@ export function resolveMediaAsset(mediaRef, assetRegistry = {}) {
       status: 'invalid',
       isPlaceholder: false,
       isBase64: true,
+      isLocal: false,
       assetId,
       kind,
       format,
@@ -298,6 +317,7 @@ export function resolveMediaAsset(mediaRef, assetRegistry = {}) {
       status: placeholder ? 'placeholder' : 'missing',
       isPlaceholder: placeholder,
       isBase64: false,
+      isLocal: false,
       assetId,
       kind,
       format,
@@ -317,6 +337,7 @@ export function resolveMediaAsset(mediaRef, assetRegistry = {}) {
       status: 'invalid',
       isPlaceholder: false,
       isBase64: false,
+      isLocal: isLocalMediaPath(rawUrl),
       assetId,
       kind,
       format,
@@ -335,6 +356,7 @@ export function resolveMediaAsset(mediaRef, assetRegistry = {}) {
     status: 'resolved',
     isPlaceholder: false,
     isBase64: false,
+    isLocal: isLocalMediaPath(rawUrl),
     assetId,
     kind: kind || 'image',
     format,

@@ -1,9 +1,13 @@
 import {
   ASSET_KINDS,
   BASE64_DATA_URI_REGEX,
+  CALLOUT_MODES,
   CHAPTER_LIMITS,
+  HERO_DISPLAY_TITLE_ALIGNS,
   HEX_COLOR_REGEX,
+  MAX_MICRO_SPECS_PER_CHAPTER,
   MEDIA_TYPES,
+  OVERLAY_DISPLAY_POSITIONS,
   RESERVED_SLUGS,
   ROMAN_NUMERALS,
   SLUG_REGEX,
@@ -157,10 +161,13 @@ export function duplicateChapter(experience, chapterId) {
     callouts: Array.isArray(source.callouts)
       ? source.callouts.map((callout) => ({ ...callout, id: generateId('callout') }))
       : [],
+    microSpecs: Array.isArray(source.microSpecs) ? [...source.microSpecs] : [],
     gallery: Array.isArray(source.gallery)
       ? source.gallery.map((item) => ({ ...item, id: generateId('gal') }))
       : [],
     animation: source.animation ? { ...source.animation } : { zoomScale: 1.08, duration: 8, kenBurns: true, textReveal: true },
+    petals: source.petals ? { ...source.petals } : null,
+    particles: source.particles ? { ...source.particles } : null,
   };
 
   const nextChapters = [...experience.chapters];
@@ -210,6 +217,13 @@ export function updateChapter(experience, chapterId, patch) {
         ? { ...(chapter.animation || {}), ...patch.animation }
         : chapter.animation;
 
+    const mergedPetals =
+      patch.petals === null
+        ? null
+        : patch.petals && typeof patch.petals === 'object'
+          ? { ...(chapter.petals || {}), ...patch.petals }
+          : chapter.petals;
+
     return {
       ...chapter,
       ...patch,
@@ -218,6 +232,7 @@ export function updateChapter(experience, chapterId, patch) {
       heroPreviewMedia: mergeOptionalMediaRef(chapter.heroPreviewMedia, patch.heroPreviewMedia),
       posterMedia: mergeOptionalMediaRef(chapter.posterMedia, patch.posterMedia),
       animation: mergedAnimation,
+      petals: mergedPetals,
     };
   });
 
@@ -324,6 +339,20 @@ export function validateExperience(experience) {
     if (typeof colorValue !== 'string' || !HEX_COLOR_REGEX.test(colorValue.trim())) {
       addError(`theme.${key}`, `Theme color "${key}" must be a valid hex color.`);
     }
+  }
+
+  const hero = experience.hero;
+  if (
+    hero &&
+    typeof hero === 'object' &&
+    hero.displayTitleAlign !== undefined &&
+    hero.displayTitleAlign !== null &&
+    !HERO_DISPLAY_TITLE_ALIGNS.includes(hero.displayTitleAlign)
+  ) {
+    addError(
+      'hero.displayTitleAlign',
+      `Hero displayTitleAlign "${hero.displayTitleAlign}" is not supported.`
+    );
   }
 
   if (!Array.isArray(experience.chapters)) {
@@ -453,6 +482,78 @@ export function validateExperience(experience) {
       }
 
       if (
+        chapter.overlayDisplayPosition !== undefined &&
+        chapter.overlayDisplayPosition !== null &&
+        !OVERLAY_DISPLAY_POSITIONS.includes(chapter.overlayDisplayPosition)
+      ) {
+        addError(
+          `${prefix}.overlayDisplayPosition`,
+          `Chapter ${idx + 1} has unsupported overlayDisplayPosition "${chapter.overlayDisplayPosition}".`
+        );
+      }
+
+      if (
+        chapter.calloutMode !== undefined &&
+        chapter.calloutMode !== null &&
+        !CALLOUT_MODES.includes(chapter.calloutMode)
+      ) {
+        addError(
+          `${prefix}.calloutMode`,
+          `Chapter ${idx + 1} has unsupported calloutMode "${chapter.calloutMode}".`
+        );
+      }
+
+      if (chapter.microSpecs !== undefined && chapter.microSpecs !== null) {
+        if (!Array.isArray(chapter.microSpecs)) {
+          addError(`${prefix}.microSpecs`, `Chapter ${idx + 1} microSpecs must be an array.`);
+        } else if (chapter.microSpecs.length > MAX_MICRO_SPECS_PER_CHAPTER) {
+          addError(
+            `${prefix}.microSpecs`,
+            `Chapter ${idx + 1} supports at most ${MAX_MICRO_SPECS_PER_CHAPTER} microSpecs.`
+          );
+        }
+      }
+
+      if (chapter.petals && typeof chapter.petals === 'object') {
+        if (
+          typeof chapter.petals.color === 'string' &&
+          chapter.petals.color.trim() !== '' &&
+          !HEX_COLOR_REGEX.test(chapter.petals.color.trim())
+        ) {
+          addError(
+            `${prefix}.petals.color`,
+            `Chapter ${idx + 1} petals color must be a valid hex color.`
+          );
+        }
+        if (
+          chapter.petals.count !== undefined &&
+          chapter.petals.count !== null &&
+          (typeof chapter.petals.count !== 'number' ||
+            !Number.isFinite(chapter.petals.count) ||
+            chapter.petals.count < 0 ||
+            chapter.petals.count > 80)
+        ) {
+          addError(
+            `${prefix}.petals.count`,
+            `Chapter ${idx + 1} petals count must be between 0 and 80.`
+          );
+        }
+        if (
+          chapter.petals.speed !== undefined &&
+          chapter.petals.speed !== null &&
+          (typeof chapter.petals.speed !== 'number' ||
+            !Number.isFinite(chapter.petals.speed) ||
+            chapter.petals.speed < 0.1 ||
+            chapter.petals.speed > 5)
+        ) {
+          addError(
+            `${prefix}.petals.speed`,
+            `Chapter ${idx + 1} petals speed must be between 0.1 and 5.`
+          );
+        }
+      }
+
+      if (
         chapter.particles &&
         typeof chapter.particles === 'object' &&
         typeof chapter.particles.color === 'string' &&
@@ -464,6 +565,12 @@ export function validateExperience(experience) {
           `Chapter ${idx + 1} particles color must be a valid hex color.`
         );
       }
+    });
+  }
+
+  if (Array.isArray(experience.ending?.digitals)) {
+    experience.ending.digitals.forEach((item, dIdx) => {
+      validateMediaRefField(item, `ending.digitals.${dIdx}`, errors, fieldErrors);
     });
   }
 
@@ -566,6 +673,8 @@ export function resolveEffectSettings(experience, chapter = null) {
   const theme = createDefaultTheme(experience?.theme);
   const chapterAnim =
     chapter?.animation && typeof chapter.animation === 'object' ? chapter.animation : {};
+  const chapterPetals =
+    chapter?.petals && typeof chapter.petals === 'object' ? chapter.petals : null;
   const chapterParticles =
     chapter?.particles && typeof chapter.particles === 'object' ? chapter.particles : {};
 
@@ -588,11 +697,15 @@ export function resolveEffectSettings(experience, chapter = null) {
   const rawCount =
     typeof chapterParticles.count === 'number' && Number.isFinite(chapterParticles.count)
       ? chapterParticles.count
-      : defaultCount;
+      : typeof chapterPetals?.count === 'number' && Number.isFinite(chapterPetals.count)
+        ? chapterPetals.count
+        : defaultCount;
   const rawSpeed =
     typeof chapterParticles.speed === 'number' && Number.isFinite(chapterParticles.speed)
       ? chapterParticles.speed
-      : 1;
+      : typeof chapterPetals?.speed === 'number' && Number.isFinite(chapterPetals.speed)
+        ? chapterPetals.speed
+        : 1;
   const rawOpacity =
     typeof chapterParticles.opacity === 'number' && Number.isFinite(chapterParticles.opacity)
       ? chapterParticles.opacity
@@ -602,22 +715,39 @@ export function resolveEffectSettings(experience, chapter = null) {
       ? chapterParticles.blur
       : 0;
 
+  const windX =
+    typeof chapterPetals?.windX === 'number' && Number.isFinite(chapterPetals.windX)
+      ? chapterPetals.windX
+      : null;
+  const windY =
+    typeof chapterPetals?.windY === 'number' && Number.isFinite(chapterPetals.windY)
+      ? chapterPetals.windY
+      : null;
+
   const style = chapterParticles.style || effects.petalStyle || 'rose';
   const particlesEnabled =
     style !== 'none' &&
     (chapterParticles.enabled !== undefined && chapterParticles.enabled !== null
       ? Boolean(chapterParticles.enabled)
-      : Boolean(effects.floatingPetals && effects.particleEffects));
+      : chapterPetals && typeof chapterPetals.enabled === 'boolean'
+        ? Boolean(effects.floatingPetals && effects.particleEffects && chapterPetals.enabled)
+        : Boolean(effects.floatingPetals && effects.particleEffects));
+
+  const resolvedColor =
+    typeof chapterParticles.color === 'string' && chapterParticles.color.trim()
+      ? chapterParticles.color.trim()
+      : typeof chapterPetals?.color === 'string' && chapterPetals.color.trim()
+        ? chapterPetals.color.trim()
+        : theme.petalColor;
 
   const particles = {
     enabled: particlesEnabled,
     count: Math.max(0, Math.min(80, Math.round(rawCount))),
     speed: Math.max(0.1, Math.min(5, rawSpeed)),
     direction: chapterParticles.direction || 'down-left',
-    color:
-      typeof chapterParticles.color === 'string' && chapterParticles.color.trim()
-        ? chapterParticles.color.trim()
-        : theme.petalColor,
+    windX,
+    windY,
+    color: resolvedColor,
     opacity: Math.max(0, Math.min(1, rawOpacity)),
     blur: Math.max(0, Math.min(12, rawBlur)),
     style,
@@ -630,6 +760,14 @@ export function resolveEffectSettings(experience, chapter = null) {
     kenBurns,
     textReveal,
     particles,
+    petals: {
+      enabled: particles.enabled,
+      count: particles.count,
+      windX: windX ?? -0.5,
+      windY: windY ?? 0.7,
+      speed: particles.speed,
+      color: particles.color,
+    },
     animation: {
       zoomScale,
       duration,

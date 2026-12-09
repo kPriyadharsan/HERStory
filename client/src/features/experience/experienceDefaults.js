@@ -1,10 +1,17 @@
 import { DESIGN_TOKENS } from '../../data/designTokens.js';
+import { extractFormatFromUrl, inferMediaKind } from '../media/mediaUtils.js';
 import {
   ASSET_KINDS,
   BUTTON_STYLES,
+  CALLOUT_MODES,
+  CHAPTER_ACCENT_COLORS,
   CHAPTER_LIMITS,
+  CHAPTER_PETAL_DEFAULTS,
   CHAPTER_TRANSITIONS,
+  HERO_DISPLAY_TITLE_ALIGNS,
+  MAX_MICRO_SPECS_PER_CHAPTER,
   MEDIA_TYPES,
+  OVERLAY_DISPLAY_POSITIONS,
   ROMAN_NUMERALS,
 } from './experienceSchema.js';
 
@@ -23,16 +30,24 @@ export function generateId(prefix = 'id') {
 }
 
 export function createMediaRef(overrides = {}) {
-  const source = overrides && typeof overrides === 'object' ? overrides : {};
-  const kind = source.kind || ASSET_KINDS.IMAGE;
+  const source =
+    typeof overrides === 'string'
+      ? { url: overrides }
+      : overrides && typeof overrides === 'object'
+        ? overrides
+        : {};
+  const url = typeof source.url === 'string' ? source.url : '';
+  const inferredKind = inferMediaKind(url);
+  const kind = source.kind || inferredKind || ASSET_KINDS.IMAGE;
+  const inferredFormat = extractFormatFromUrl(url);
   const defaultFormat =
     kind === ASSET_KINDS.VIDEO ? 'mp4' : kind === ASSET_KINDS.AUDIO ? 'mp3' : 'jpg';
 
   return {
     assetId: source.assetId ?? '',
     kind,
-    format: source.format ?? defaultFormat,
-    url: source.url ?? '',
+    format: source.format ?? (inferredFormat || defaultFormat),
+    url,
     alt: source.alt ?? '',
     objectFit: source.objectFit ?? 'cover',
     objectPosition: source.objectPosition ?? 'center',
@@ -90,16 +105,23 @@ export function createDefaultPreloader(overrides = {}) {
 }
 
 export function createDefaultHero(overrides = {}) {
+  const source = overrides && typeof overrides === 'object' ? overrides : {};
   return {
     enabled: true,
     layout: 'horizontal-bands',
-    expandedBandRatio: 0.56,
     displayTitle: 'OUR STORY',
     subtitle: 'An interactive editorial film in chapters',
     enterLabel: 'Enter Experience',
     scrollHintText: 'SCROLL TO BEGIN',
     bandEnterHint: 'ENTER CHAPTER',
-    ...(overrides && typeof overrides === 'object' ? overrides : {}),
+    ...source,
+    expandedBandRatio:
+      typeof source.expandedBandRatio === 'number' && Number.isFinite(source.expandedBandRatio)
+        ? source.expandedBandRatio
+        : 0.58,
+    displayTitleAlign: HERO_DISPLAY_TITLE_ALIGNS.includes(source.displayTitleAlign)
+      ? source.displayTitleAlign
+      : 'right-offset',
   };
 }
 
@@ -132,8 +154,19 @@ export function createDefaultAudio(overrides = {}) {
 }
 
 export function createDefaultEnding(overrides = {}) {
+  const source = overrides && typeof overrides === 'object' ? overrides : {};
+  const headline = source.headline ?? 'Until the next';
+  const headlineLine1 =
+    typeof source.headlineLine1 === 'string' && source.headlineLine1.trim() !== ''
+      ? source.headlineLine1
+      : headline;
+  const headlineLine2Prefix =
+    typeof source.headlineLine2Prefix === 'string' ? source.headlineLine2Prefix : '';
+  const digitals = Array.isArray(source.digitals)
+    ? source.digitals.map((item) => createMediaRef(item))
+    : [];
+
   return {
-    headline: 'Until the next',
     accentWord: 'chapter',
     message:
       'Replace this dedication with a personal note that stays with your recipient after the final frame.',
@@ -146,7 +179,12 @@ export function createDefaultEnding(overrides = {}) {
     backToStartLabel: 'Back to Start',
     showDockedThumbnails: true,
     finalMedia: null,
-    ...(overrides && typeof overrides === 'object' ? overrides : {}),
+    ...source,
+    headline,
+    headlineLine1,
+    headlineLine2Prefix,
+    showRevisitThumbnails: source.showRevisitThumbnails !== false,
+    digitals,
   };
 }
 
@@ -198,6 +236,41 @@ function normalizeGalleryItem(item = {}) {
   };
 }
 
+export function createDefaultChapterPetals(overrides = {}, index = 0) {
+  const safeIndex = Number.isInteger(index) ? Math.max(0, index) : 0;
+  const preset = CHAPTER_PETAL_DEFAULTS[safeIndex % CHAPTER_PETAL_DEFAULTS.length];
+  const source = overrides && typeof overrides === 'object' ? overrides : {};
+
+  return {
+    enabled: typeof source.enabled === 'boolean' ? source.enabled : preset.enabled,
+    count:
+      typeof source.count === 'number' && Number.isFinite(source.count)
+        ? Math.max(0, Math.min(80, Math.round(source.count)))
+        : preset.count,
+    windX:
+      typeof source.windX === 'number' && Number.isFinite(source.windX)
+        ? Math.max(-10, Math.min(10, source.windX))
+        : preset.windX,
+    windY:
+      typeof source.windY === 'number' && Number.isFinite(source.windY)
+        ? Math.max(-10, Math.min(10, source.windY))
+        : preset.windY,
+    speed:
+      typeof source.speed === 'number' && Number.isFinite(source.speed)
+        ? Math.max(0.1, Math.min(5, source.speed))
+        : preset.speed,
+    color: source.color !== undefined ? source.color : preset.color,
+  };
+}
+
+function normalizeMicroSpecs(microSpecs) {
+  if (!Array.isArray(microSpecs)) return [];
+  return microSpecs
+    .map((spec) => (typeof spec === 'string' ? spec.trim().toUpperCase() : ''))
+    .filter(Boolean)
+    .slice(0, MAX_MICRO_SPECS_PER_CHAPTER);
+}
+
 export function createDefaultChapter(overrides = {}, index = 0) {
   const source = overrides && typeof overrides === 'object' ? overrides : {};
   const numericIndex = Number.isInteger(index) ? index : Number.isInteger(source.index) ? source.index : 0;
@@ -211,6 +284,8 @@ export function createDefaultChapter(overrides = {}, index = 0) {
 
   const objectFit = source.objectFit ?? 'cover';
   const objectPosition = source.objectPosition ?? 'center';
+  const defaultAccentColor =
+    CHAPTER_ACCENT_COLORS[safeIndex % CHAPTER_ACCENT_COLORS.length] || null;
 
   const primaryMedia = createMediaRef({
     kind: isVideoPrimary ? ASSET_KINDS.VIDEO : ASSET_KINDS.IMAGE,
@@ -250,7 +325,8 @@ export function createDefaultChapter(overrides = {}, index = 0) {
     title: source.title ?? `Chapter ${romanNumeral}`,
     navLabel: source.navLabel ?? `Scene ${romanNumeral}`,
     caption: source.caption ?? 'Add a short editorial caption for this chapter.',
-    accentColor: source.accentColor ?? null,
+    microSpecs: normalizeMicroSpecs(source.microSpecs),
+    accentColor: source.accentColor !== undefined ? source.accentColor : defaultAccentColor,
     mediaType,
     primaryMedia,
     heroPreviewMedia,
@@ -260,6 +336,10 @@ export function createDefaultChapter(overrides = {}, index = 0) {
     transitionType: source.transitionType ?? defaultTransition,
     showOverlayDisplayText: Boolean(source.showOverlayDisplayText),
     overlayDisplayText: source.overlayDisplayText ?? '',
+    overlayDisplayPosition: OVERLAY_DISPLAY_POSITIONS.includes(source.overlayDisplayPosition)
+      ? source.overlayDisplayPosition
+      : 'bottom-center',
+    calloutMode: CALLOUT_MODES.includes(source.calloutMode) ? source.calloutMode : 'sequential',
     callouts: Array.isArray(source.callouts) ? source.callouts.map(normalizeCallout) : [],
     gallery: Array.isArray(source.gallery) ? source.gallery.map(normalizeGalleryItem) : [],
     animation: {
@@ -269,6 +349,7 @@ export function createDefaultChapter(overrides = {}, index = 0) {
       textReveal: true,
       ...(source.animation && typeof source.animation === 'object' ? source.animation : {}),
     },
+    petals: createDefaultChapterPetals(source.petals, safeIndex),
     particles:
       source.particles && typeof source.particles === 'object'
         ? { ...source.particles }

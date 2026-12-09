@@ -110,6 +110,28 @@ export const PARTICLE_DIRECTIONS = Object.freeze([
 
 export const CALLOUT_ALIGNMENTS = Object.freeze(['right', 'left', 'top', 'bottom']);
 
+export const CALLOUT_MODES = Object.freeze(['sequential', 'simultaneous', 'timed']);
+
+export const OVERLAY_DISPLAY_POSITIONS = Object.freeze(['bottom-center', 'center']);
+
+export const HERO_DISPLAY_TITLE_ALIGNS = Object.freeze(['right-offset', 'center']);
+
+export const CHAPTER_ACCENT_COLORS = Object.freeze([
+  '#E8C56E',
+  '#E898A8',
+  '#F5E027',
+  '#C41E32',
+  '#D4357C',
+]);
+
+export const CHAPTER_PETAL_DEFAULTS = Object.freeze([
+  Object.freeze({ enabled: true, count: 14, windX: -0.5, windY: 0.7, speed: 0.9, color: null }),
+  Object.freeze({ enabled: true, count: 42, windX: -2.6, windY: 0.35, speed: 1.45, color: null }),
+  Object.freeze({ enabled: true, count: 16, windX: -0.35, windY: 0.85, speed: 0.85, color: null }),
+  Object.freeze({ enabled: false, count: 0, windX: 0, windY: 0.4, speed: 0.5, color: null }),
+  Object.freeze({ enabled: true, count: 12, windX: -0.4, windY: 0.65, speed: 0.8, color: null }),
+]);
+
 export const HERO_LAYOUTS = Object.freeze(['horizontal-bands']);
 
 export const PUBLISHING_STATUSES = Object.freeze(['draft', 'published']);
@@ -131,6 +153,7 @@ export const RESERVED_SLUGS = Object.freeze([
 
 export const MAX_GALLERY_ITEMS = 12;
 export const MAX_CALLOUTS_PER_CHAPTER = 4;
+export const MAX_MICRO_SPECS_PER_CHAPTER = 4;
 
 export const HEX_COLOR_REGEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 export const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -174,6 +197,15 @@ export const CHAPTER_PARTICLES_SCHEMA = Object.freeze({
   style: { type: 'enum', values: PETAL_STYLES, required: false, nullable: true, default: null },
 });
 
+export const CHAPTER_PETALS_SCHEMA = Object.freeze({
+  enabled: { type: 'boolean', required: false, default: true },
+  count: { type: 'number', min: 0, max: 80, required: false, default: 14 },
+  windX: { type: 'number', min: -10, max: 10, required: false, default: -0.5 },
+  windY: { type: 'number', min: -10, max: 10, required: false, default: 0.7 },
+  speed: { type: 'number', min: 0.1, max: 5, required: false, default: 0.9 },
+  color: { type: 'hexColor', required: false, nullable: true, default: null },
+});
+
 export const GALLERY_ITEM_SCHEMA = Object.freeze({
   id: { type: 'string', required: true },
   assetId: { type: 'string', required: false, default: '' },
@@ -199,6 +231,13 @@ export const CHAPTER_SCHEMA = Object.freeze({
   title: { type: 'string', required: true },
   navLabel: { type: 'string', required: true },
   caption: { type: 'string', required: false, default: '' },
+  microSpecs: {
+    type: 'array',
+    itemType: 'string',
+    maxItems: MAX_MICRO_SPECS_PER_CHAPTER,
+    required: false,
+    default: [],
+  },
   accentColor: { type: 'hexColor', required: false, nullable: true, default: null },
   mediaType: { type: 'enum', values: Object.values(MEDIA_TYPES), default: MEDIA_TYPES.IMAGE },
   primaryMedia: { type: 'object', schema: MEDIA_REF_SCHEMA, required: true },
@@ -209,9 +248,22 @@ export const CHAPTER_SCHEMA = Object.freeze({
   transitionType: { type: 'enum', values: TRANSITION_TYPES, default: 'bloom-dissolve' },
   showOverlayDisplayText: { type: 'boolean', default: false },
   overlayDisplayText: { type: 'string', required: false, default: '' },
+  overlayDisplayPosition: {
+    type: 'enum',
+    values: OVERLAY_DISPLAY_POSITIONS,
+    required: false,
+    default: 'bottom-center',
+  },
+  calloutMode: {
+    type: 'enum',
+    values: CALLOUT_MODES,
+    required: false,
+    default: 'sequential',
+  },
   callouts: { type: 'array', itemSchema: CALLOUT_SCHEMA, maxItems: MAX_CALLOUTS_PER_CHAPTER, default: [] },
   gallery: { type: 'array', itemSchema: GALLERY_ITEM_SCHEMA, maxItems: MAX_GALLERY_ITEMS, default: [] },
   animation: { type: 'object', schema: CHAPTER_ANIMATION_SCHEMA, required: true },
+  petals: { type: 'object', schema: CHAPTER_PETALS_SCHEMA, required: false, nullable: true, default: null },
   particles: { type: 'object', schema: CHAPTER_PARTICLES_SCHEMA, required: false, nullable: true, default: null },
 });
 
@@ -256,7 +308,13 @@ export const EXPERIENCE_SCHEMA = Object.freeze({
   hero: Object.freeze({
     enabled: { type: 'boolean', default: true },
     layout: { type: 'enum', values: HERO_LAYOUTS, default: 'horizontal-bands' },
-    expandedBandRatio: { type: 'number', min: 0.2, max: 0.85, default: 0.56 },
+    expandedBandRatio: { type: 'number', min: 0.2, max: 0.85, default: 0.58 },
+    displayTitleAlign: {
+      type: 'enum',
+      values: HERO_DISPLAY_TITLE_ALIGNS,
+      required: false,
+      default: 'right-offset',
+    },
     displayTitle: { type: 'string', required: false, default: 'OUR STORY' },
     subtitle: { type: 'string', required: false, default: '' },
     enterLabel: { type: 'string', required: false, default: 'Enter Experience' },
@@ -291,6 +349,8 @@ export const EXPERIENCE_SCHEMA = Object.freeze({
   }),
   ending: Object.freeze({
     headline: { type: 'string', required: false, default: 'Until the next' },
+    headlineLine1: { type: 'string', required: false, default: '' },
+    headlineLine2Prefix: { type: 'string', required: false, default: '' },
     accentWord: { type: 'string', required: false, default: 'chapter' },
     message: { type: 'string', required: false, default: '' },
     primaryCtaText: { type: 'string', required: false, default: 'Replay Story' },
@@ -301,6 +361,8 @@ export const EXPERIENCE_SCHEMA = Object.freeze({
     letterBody: { type: 'string', required: false, default: '' },
     backToStartLabel: { type: 'string', required: false, default: 'Back to Start' },
     showDockedThumbnails: { type: 'boolean', default: true },
+    showRevisitThumbnails: { type: 'boolean', default: true },
+    digitals: { type: 'array', itemSchema: MEDIA_REF_SCHEMA, required: false, default: [] },
     finalMedia: { type: 'object', schema: MEDIA_REF_SCHEMA, required: false, nullable: true, default: null },
   }),
   publishing: Object.freeze({

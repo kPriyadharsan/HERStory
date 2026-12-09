@@ -4,9 +4,10 @@ import {
   getOptimizedVideoUrl,
   getThumbnailUrl,
   getVideoPosterUrl,
+  isCloudinaryUrl,
 } from '../../utils/cloudinaryUrl.js';
 import { cn } from '../../utils/cn.js';
-import { resolveMediaAsset } from './mediaUtils.js';
+import { isLocalMediaPath, resolveMediaAsset } from './mediaUtils.js';
 
 const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
@@ -82,11 +83,16 @@ export function MediaRenderer({
   const effectivePosterUrl =
     (resolvedPoster && resolvedPoster.resolved && resolvedPoster.url) ||
     resolved.posterUrl ||
-    (resolved.kind === 'video' ? getVideoPosterUrl(resolved.url) : '') ||
+    (resolved.kind === 'video' && isCloudinaryUrl(resolved.url)
+      ? getVideoPosterUrl(resolved.url)
+      : '') ||
     '';
 
   const deliveryUrl = useMemo(() => {
     if (!resolved.url) return '';
+    if (resolved.isLocal || isLocalMediaPath(resolved.url) || !isCloudinaryUrl(resolved.url)) {
+      return resolved.url;
+    }
     if (thumbnail) {
       return getThumbnailUrl(resolved.url, resolved.kind);
     }
@@ -97,7 +103,7 @@ export function MediaRenderer({
       return getOptimizedImageUrl(resolved.url);
     }
     return resolved.url;
-  }, [resolved.kind, resolved.url, thumbnail]);
+  }, [resolved.isLocal, resolved.kind, resolved.url, thumbnail]);
 
   const hasLoadError = Boolean(deliveryUrl && erroredUrl === deliveryUrl);
   const canRenderVisualMedia =

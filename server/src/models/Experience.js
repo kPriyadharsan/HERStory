@@ -64,12 +64,32 @@ const galleryItemSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const chapterPetalsSchema = new mongoose.Schema(
+  {
+    enabled: { type: Boolean, default: null },
+    count: { type: Number, min: 0, max: 80, default: null },
+    windX: { type: Number, min: -10, max: 10, default: null },
+    windY: { type: Number, min: -10, max: 10, default: null },
+    speed: { type: Number, min: 0.1, max: 5, default: null },
+    color: { type: String, default: null, validate: hexColorValidator },
+  },
+  { _id: false }
+);
+
 const chapterSchema = new mongoose.Schema(
   {
     id: { type: String, required: true, trim: true },
     title: { type: String, required: true, trim: true, maxlength: 80 },
     navLabel: { type: String, trim: true, maxlength: 32, default: '' },
     caption: { type: String, trim: true, maxlength: 260, default: '' },
+    microSpecs: {
+      type: [String],
+      default: [],
+      validate: {
+        validator: (arr) => !arr || arr.length <= 4,
+        message: 'Each chapter supports at most 4 micro-spec tags.',
+      },
+    },
     accentColor: { type: String, default: null, validate: hexColorValidator },
     mediaType: {
       type: String,
@@ -98,6 +118,16 @@ const chapterSchema = new mongoose.Schema(
     },
     showOverlayDisplayText: { type: Boolean, default: false },
     overlayDisplayText: { type: String, trim: true, maxlength: 24, default: '' },
+    overlayDisplayPosition: {
+      type: String,
+      enum: ['bottom-center', 'center'],
+      default: 'bottom-center',
+    },
+    calloutMode: {
+      type: String,
+      enum: ['sequential', 'simultaneous', 'timed'],
+      default: 'sequential',
+    },
     callouts: {
       type: [calloutSchema],
       default: [],
@@ -120,6 +150,7 @@ const chapterSchema = new mongoose.Schema(
       kenBurns: { type: Boolean, default: true },
       textReveal: { type: Boolean, default: true },
     },
+    petals: { type: chapterPetalsSchema, default: null },
     particles: {
       enabled: { type: Boolean, default: null },
       count: { type: Number, min: 0, max: 80, default: null },
@@ -228,7 +259,12 @@ const experienceSchema = new mongoose.Schema(
     hero: {
       enabled: { type: Boolean, default: true },
       layout: { type: String, enum: ['horizontal-bands'], default: 'horizontal-bands' },
-      expandedBandRatio: { type: Number, min: 0.2, max: 0.85, default: 0.56 },
+      expandedBandRatio: { type: Number, min: 0.2, max: 0.85, default: 0.58 },
+      displayTitleAlign: {
+        type: String,
+        enum: ['right-offset', 'center'],
+        default: 'right-offset',
+      },
       displayTitle: { type: String, trim: true, maxlength: 36, default: 'OUR STORY' },
       subtitle: { type: String, trim: true, maxlength: 180, default: '' },
       enterLabel: { type: String, trim: true, maxlength: 40, default: 'Enter Experience' },
@@ -281,6 +317,8 @@ const experienceSchema = new mongoose.Schema(
     },
     ending: {
       headline: { type: String, trim: true, maxlength: 140, default: 'Until our next' },
+      headlineLine1: { type: String, trim: true, maxlength: 140, default: '' },
+      headlineLine2Prefix: { type: String, maxlength: 80, default: '' },
       accentWord: { type: String, trim: true, maxlength: 40, default: 'chapter' },
       message: { type: String, trim: true, maxlength: 1500, default: '' },
       primaryCtaText: { type: String, trim: true, maxlength: 48, default: 'Replay Story' },
@@ -295,6 +333,8 @@ const experienceSchema = new mongoose.Schema(
       letterBody: { type: String, trim: true, maxlength: 4000, default: '' },
       backToStartLabel: { type: String, trim: true, maxlength: 40, default: 'Back to Start' },
       showDockedThumbnails: { type: Boolean, default: true },
+      showRevisitThumbnails: { type: Boolean, default: true },
+      digitals: { type: [mediaRefSchema], default: [] },
       finalMedia: { type: mediaRefSchema, default: null },
     },
     privacy: {
