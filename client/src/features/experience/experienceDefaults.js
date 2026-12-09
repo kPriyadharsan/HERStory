@@ -36,6 +36,10 @@ export function createMediaRef(overrides = {}) {
     alt: source.alt ?? '',
     objectFit: source.objectFit ?? 'cover',
     objectPosition: source.objectPosition ?? 'center',
+    cropScale:
+      typeof source.cropScale === 'number' && Number.isFinite(source.cropScale)
+        ? Math.max(1, Math.min(2, source.cropScale))
+        : 1,
     posterAssetId: source.posterAssetId ?? '',
     posterUrl: source.posterUrl ?? '',
   };
@@ -91,6 +95,8 @@ export function createDefaultHero(overrides = {}) {
     displayTitle: 'OUR STORY',
     subtitle: 'An interactive editorial film in chapters',
     enterLabel: 'Enter Experience',
+    scrollHintText: 'SCROLL TO BEGIN',
+    bandEnterHint: 'ENTER CHAPTER',
     ...(overrides && typeof overrides === 'object' ? overrides : {}),
   };
 }

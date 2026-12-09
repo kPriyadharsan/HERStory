@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '../../utils/cn.js';
 import { resolveMediaAsset } from './mediaUtils.js';
 
@@ -33,7 +33,10 @@ export function MediaRenderer({
   className = '',
   objectFit,
   objectPosition,
+  cropScale,
   autoPlay = true,
+  shouldPlay = true,
+  preloadMode = 'metadata',
   loop = true,
   muted = true,
   controls = false,
@@ -43,6 +46,7 @@ export function MediaRenderer({
   onMediaError,
 }) {
   const [erroredUrl, setErroredUrl] = useState('');
+  const videoRef = useRef(null);
 
   const resolved = useMemo(
     () => resolveMediaAsset(media, assetRegistry),
@@ -56,6 +60,15 @@ export function MediaRenderer({
 
   const effectiveObjectFit = objectFit || resolved.objectFit || 'cover';
   const effectiveObjectPosition = objectPosition || resolved.objectPosition || 'center';
+  const rawCrop =
+    typeof cropScale === 'number'
+      ? cropScale
+      : typeof media?.cropScale === 'number'
+        ? media.cropScale
+        : 1;
+  const effectiveCropScale = Number.isFinite(rawCrop)
+    ? Math.max(1, Math.min(2, rawCrop))
+    : 1;
   const effectivePosterUrl =
     (resolvedPoster && resolvedPoster.resolved && resolvedPoster.url) ||
     resolved.posterUrl ||
@@ -66,6 +79,22 @@ export function MediaRenderer({
     resolved.resolved &&
     !hasLoadError &&
     (resolved.kind === 'image' || resolved.kind === 'video');
+
+  useEffect(() => {
+    const videoEl = videoRef.current;
+    if (!videoEl || resolved.kind !== 'video' || !canRenderVisualMedia) {
+      return;
+    }
+
+    if (shouldPlay && autoPlay) {
+      const playPromise = videoEl.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+    } else {
+      videoEl.pause();
+    }
+  }, [autoPlay, canRenderVisualMedia, resolved.kind, resolved.url, shouldPlay]);
 
   const numeral = formatChapterNumeral(chapterNumber);
   const statusText = getPlaceholderStatusText(resolved, hasLoadError);
@@ -87,6 +116,8 @@ export function MediaRenderer({
   const mediaStyle = {
     objectFit: effectiveObjectFit,
     objectPosition: effectiveObjectPosition,
+    transformOrigin: effectiveObjectPosition,
+    ...(effectiveCropScale > 1 ? { transform: `scale(${effectiveCropScale})` } : {}),
   };
 
   if (!canRenderVisualMedia) {
@@ -180,15 +211,16 @@ export function MediaRenderer({
     >
       {resolved.kind === 'video' ? (
         <video
+          ref={videoRef}
           key={resolved.url}
           src={resolved.url}
           poster={effectivePosterUrl || undefined}
-          autoPlay={autoPlay}
+          autoPlay={autoPlay && shouldPlay}
           loop={loop}
           muted={muted}
           controls={controls}
           playsInline
-          preload="metadata"
+          preload={preloadMode}
           onError={handleElementError}
           style={mediaStyle}
           className={cn(

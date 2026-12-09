@@ -242,6 +242,8 @@ function buildDefaultExperience(overrides = {}) {
       displayTitle: 'OUR STORY',
       subtitle: 'Five replaceable chapters crafted for your own memories',
       enterLabel: 'Enter Experience',
+      scrollHintText: 'SCROLL TO BEGIN',
+      bandEnterHint: 'ENTER CHAPTER',
     },
     audio: {
       enabled: false,

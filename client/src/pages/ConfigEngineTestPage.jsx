@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { LayoutShell } from '../components/LayoutShell.jsx';
 import { createDefaultExperience } from '../data/defaultExperience.js';
 import { ExperienceConfigProbe } from '../features/experience/ExperienceConfigProbe.jsx';
+import { updateChapter } from '../features/experience/experienceUtils.js';
+import { ASSET_KINDS, MEDIA_TYPES } from '../features/experience/experienceSchema.js';
 
 function renderEditorialSampleBlobUrl(label, numeral, accentHex = '#F5E027') {
   return new Promise((resolve) => {
@@ -64,6 +66,7 @@ function renderEditorialSampleBlobUrl(label, numeral, accentHex = '#F5E027') {
 }
 
 export function ConfigEngineTestPage() {
+  const navigate = useNavigate();
   const [experience, setExperience] = useState(() => createDefaultExperience());
   const [assetRegistry, setAssetRegistry] = useState({});
   const [sampleRegistryActive, setSampleRegistryActive] = useState(false);
@@ -148,6 +151,70 @@ export function ConfigEngineTestPage() {
     setSampleRegistryActive(false);
   };
 
+  const handleUploadChapterFile = (chapter, file) => {
+    if (!chapter || !file) return;
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    const isVideo = ext === 'mp4' || ext === 'webm' || file.type.startsWith('video/');
+    const kind = isVideo ? ASSET_KINDS.VIDEO : ASSET_KINDS.IMAGE;
+    const format = isVideo
+      ? ext === 'webm'
+        ? 'webm'
+        : 'mp4'
+      : ['jpg', 'jpeg', 'png', 'webp'].includes(ext)
+        ? ext
+        : 'jpg';
+
+    const objectUrl = URL.createObjectURL(file);
+    createdBlobUrlsRef.current.push(objectUrl);
+    const assetId = `upload-${chapter.id}-${Date.now().toString(36)}`;
+
+    setAssetRegistry((prev) => ({
+      ...prev,
+      [assetId]: {
+        url: objectUrl,
+        kind,
+        format,
+      },
+    }));
+
+    setExperience((prev) =>
+      updateChapter(prev, chapter.id, {
+        mediaType: isVideo ? MEDIA_TYPES.VIDEO : MEDIA_TYPES.IMAGE,
+        primaryMedia: {
+          assetId,
+          kind,
+          format,
+          url: '',
+          alt: file.name,
+          objectFit: chapter.primaryMedia?.objectFit || chapter.objectFit || 'cover',
+          objectPosition:
+            chapter.primaryMedia?.objectPosition || chapter.objectPosition || 'center',
+          cropScale: chapter.primaryMedia?.cropScale || 1,
+        },
+        heroPreviewMedia: {
+          assetId,
+          kind,
+          format,
+          url: '',
+          alt: `${file.name} hero preview`,
+          objectFit: chapter.primaryMedia?.objectFit || chapter.objectFit || 'cover',
+          objectPosition:
+            chapter.primaryMedia?.objectPosition || chapter.objectPosition || 'center',
+          cropScale: chapter.primaryMedia?.cropScale || 1,
+        },
+      })
+    );
+  };
+
+  const handleLaunchHeroShell = () => {
+    navigate('/experience', {
+      state: {
+        experience,
+        assetRegistry,
+      },
+    });
+  };
+
   return (
     <LayoutShell>
       <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
@@ -160,12 +227,21 @@ export function ConfigEngineTestPage() {
               Verify theme resolution, MediaRenderer placeholder/asset resolution, live chapter CRUD, and Roman numeral recalculation with zero hardcoded stories.
             </p>
           </div>
-          <Link
-            to="/"
-            className="px-3.5 py-2 text-xs uppercase tracking-[0.18em] border border-[#F5F3EE]/20 text-[#F5F3EE] hover:border-[#F5E027] hover:text-[#F5E027] transition-colors"
-          >
-            ← Back Home
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleLaunchHeroShell}
+              className="px-4 py-2 text-xs uppercase tracking-[0.18em] bg-[#F5E027] text-[#080808] font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              Launch Hero Shell →
+            </button>
+            <Link
+              to="/"
+              className="px-3.5 py-2 text-xs uppercase tracking-[0.18em] border border-[#F5F3EE]/20 text-[#F5F3EE] hover:border-[#F5E027] hover:text-[#F5E027] transition-colors"
+            >
+              ← Back Home
+            </Link>
+          </div>
         </div>
 
         <ExperienceConfigProbe
@@ -174,6 +250,7 @@ export function ConfigEngineTestPage() {
           onChange={setExperience}
           onReset={handleReset}
           onGenerateSampleMedia={handleGenerateSampleMedia}
+          onUploadChapterFile={handleUploadChapterFile}
           onToggleSampleRegistry={handleToggleSampleRegistry}
           sampleRegistryActive={sampleRegistryActive}
         />

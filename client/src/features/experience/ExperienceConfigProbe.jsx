@@ -41,6 +41,7 @@ export function ExperienceConfigProbe({
   onChange,
   onReset,
   onGenerateSampleMedia,
+  onUploadChapterFile,
   onToggleSampleRegistry,
   sampleRegistryActive = false,
 }) {
@@ -806,6 +807,23 @@ export function ExperienceConfigProbe({
                     Media Asset Reference
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
+                    {typeof onUploadChapterFile === 'function' ? (
+                      <label className="px-2.5 py-1 text-[10px] uppercase tracking-[0.15em] border border-[#F5E027] bg-[#F5E027]/15 text-[#F5E027] hover:bg-[#F5E027]/25 cursor-pointer">
+                        Upload Preview File
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+                          className="sr-only"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              onUploadChapterFile(activeChapter, file);
+                            }
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                    ) : null}
                     {typeof onGenerateSampleMedia === 'function' ? (
                       <button
                         type="button"
@@ -966,6 +984,26 @@ export function ExperienceConfigProbe({
                         </option>
                       ))}
                     </select>
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="text-[11px] uppercase tracking-[0.15em] text-[#8E8C88]">
+                      Crop Scale ({(activeChapter.primaryMedia?.cropScale || 1).toFixed(2)}x)
+                    </span>
+                    <input
+                      type="range"
+                      min="1"
+                      max="1.6"
+                      step="0.05"
+                      value={activeChapter.primaryMedia?.cropScale || 1}
+                      onChange={(e) => {
+                        const scale = Number(e.target.value);
+                        handleUpdateActiveChapter({
+                          primaryMedia: { cropScale: scale },
+                        });
+                      }}
+                      className="w-full accent-[#F5E027] mt-2"
+                    />
                   </label>
 
                   <label className="block space-y-1">

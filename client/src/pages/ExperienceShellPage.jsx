@@ -171,6 +171,8 @@ export function ExperienceShellPage({
         activeChapterIndex={activeChapterIndex}
         themeSettings={themeSettings}
         assetRegistry={assetRegistry}
+        animateHeroEntrance={!showPreloader}
+        overlaysOpen={isMenuOpen || isAllLooksOpen || showPreloader}
         onSelectChapter={handleSelectChapter}
         onOpenAllLooks={() => setIsAllLooksOpen(true)}
       >

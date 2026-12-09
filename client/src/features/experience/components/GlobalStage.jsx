@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { MediaRenderer } from '../../media/MediaRenderer.jsx';
-import { getHeroPreviewMedia, resolveEffectSettings } from '../experienceUtils.js';
+import { resolveEffectSettings } from '../experienceUtils.js';
+import { HeroAccordionBands } from './HeroAccordionBands.jsx';
 
 export function GlobalStage({
   experience,
@@ -8,6 +9,8 @@ export function GlobalStage({
   activeChapterIndex = null,
   themeSettings,
   assetRegistry = {},
+  animateHeroEntrance = true,
+  overlaysOpen = false,
   onSelectChapter,
   onOpenAllLooks,
   children,
@@ -48,102 +51,15 @@ export function GlobalStage({
       className="relative h-[calc(100vh-52px)] mt-[52px] w-full overflow-hidden select-none"
     >
       {!activeChapter ? (
-        <section
-          aria-label="Experience overview stage"
-          className="relative w-full h-full flex flex-col justify-between p-4 sm:p-8 overflow-hidden"
-        >
-          {/* Ambient dynamic chapter preview bands */}
-          <div className="flex-1 flex flex-col gap-1.5 min-h-0">
-            {chapters.map((chapter, idx) => {
-              const previewMedia = getHeroPreviewMedia(chapter);
-              return (
-                <button
-                  key={chapter.id}
-                  type="button"
-                  onClick={() => onSelectChapter?.(idx)}
-                  className="group relative flex-1 min-h-0 w-full overflow-hidden border border-white/10 hover:border-[var(--exp-accent,#F5E027)] transition-all duration-300 hover:flex-[1.8] text-left cursor-pointer"
-                >
-                  <MediaRenderer
-                    media={previewMedia}
-                    poster={chapter.posterMedia}
-                    assetRegistry={assetRegistry}
-                    chapterNumber={chapter.chapterNumber || idx + 1}
-                    chapterLabel={chapter.navLabel || chapter.title}
-                    enableZoom={resolvedEffects.kenBurns}
-                  />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#080808]/85 via-[#080808]/35 to-transparent flex items-center justify-between px-4 sm:px-6">
-                    <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-                      <span
-                        className="font-display text-xl sm:text-3xl tracking-wider shrink-0"
-                        style={{ color: 'var(--exp-accent, #F5E027)' }}
-                      >
-                        {chapter.romanNumeral}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="font-ui text-xs sm:text-sm uppercase tracking-[0.18em] text-[#F5F3EE] truncate">
-                          {chapter.title}
-                        </p>
-                        <p className="font-serif-editorial italic text-xs sm:text-sm text-[#8E8C88] truncate hidden sm:block">
-                          {chapter.caption}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="font-ui text-[10px] uppercase tracking-[0.2em] text-[#8E8C88] group-hover:text-[var(--exp-accent,#F5E027)] transition-colors shrink-0">
-                      {chapter.navLabel || chapter.transitionType}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Bottom editorial hero headline & controls */}
-          <div className="pt-4 sm:pt-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-t border-white/10 mt-4 shrink-0">
-            <div className="space-y-1 min-w-0">
-              <p
-                className="font-ui text-[10px] uppercase tracking-[0.24em]"
-                style={{ color: 'var(--exp-text-secondary, #8E8C88)' }}
-              >
-                {experience?.recipientName
-                  ? `Curated for ${experience.recipientName}`
-                  : 'Editorial Experience'}
-              </p>
-              <h1
-                className="font-display text-3xl sm:text-5xl uppercase tracking-tight leading-none truncate"
-                style={{ color: 'var(--exp-accent, #F5E027)' }}
-              >
-                {experience?.hero?.displayTitle || experience?.title || 'OUR STORY'}
-              </h1>
-              {experience?.hero?.subtitle ? (
-                <p className="font-serif-editorial italic text-sm sm:text-base text-[#F5F3EE]/80 truncate">
-                  {experience.hero.subtitle}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              {typeof onOpenAllLooks === 'function' ? (
-                <button
-                  type="button"
-                  onClick={onOpenAllLooks}
-                  className="px-4 py-2 font-ui text-[11px] uppercase tracking-[0.18em] border border-white/15 text-[#F5F3EE] hover:border-[var(--exp-accent,#F5E027)] hover:text-[var(--exp-accent,#F5E027)] transition-colors cursor-pointer"
-                >
-                  {experience?.navigation?.allLooksLabel || 'ALL LOOKS'}
-                </button>
-              ) : null}
-              {chapters.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => onSelectChapter?.(0)}
-                  style={{ backgroundColor: 'var(--exp-accent, #F5E027)' }}
-                  className="px-5 py-2 font-ui text-[11px] uppercase tracking-[0.18em] text-[#080808] font-semibold hover:opacity-90 transition-opacity cursor-pointer"
-                >
-                  {experience?.hero?.enterLabel || 'Enter Experience'}
-                </button>
-              ) : null}
-            </div>
-          </div>
-        </section>
+        <HeroAccordionBands
+          experience={experience}
+          chapters={chapters}
+          assetRegistry={assetRegistry}
+          animateEntrance={animateHeroEntrance}
+          overlaysOpen={overlaysOpen}
+          onEnterChapter={onSelectChapter}
+          onOpenAllLooks={onOpenAllLooks}
+        />
       ) : (
         <section
           aria-label={`Chapter ${activeChapter.romanNumeral}: ${activeChapter.title}`}

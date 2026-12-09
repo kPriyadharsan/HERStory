@@ -128,6 +128,7 @@ export const MEDIA_REF_SCHEMA = Object.freeze({
   alt: { type: 'string', required: false, default: '' },
   objectFit: { type: 'enum', values: OBJECT_FIT_OPTIONS, default: 'cover' },
   objectPosition: { type: 'enum', values: OBJECT_POSITION_OPTIONS, default: 'center' },
+  cropScale: { type: 'number', min: 1, max: 2, default: 1 },
   posterAssetId: { type: 'string', required: false, default: '' },
   posterUrl: { type: 'string', required: false, default: '' },
 });
@@ -223,6 +224,8 @@ export const EXPERIENCE_SCHEMA = Object.freeze({
     displayTitle: { type: 'string', required: false, default: 'OUR STORY' },
     subtitle: { type: 'string', required: false, default: '' },
     enterLabel: { type: 'string', required: false, default: 'Enter Experience' },
+    scrollHintText: { type: 'string', required: false, default: 'SCROLL TO BEGIN' },
+    bandEnterHint: { type: 'string', required: false, default: 'ENTER CHAPTER' },
   }),
   chapters: Object.freeze({
     type: 'array',
