@@ -1,14 +1,20 @@
 import { cn } from '../../../utils/cn.js';
+import { MusicPlayerControl } from './MusicPlayerControl.jsx';
 
 /**
- * Right-side header action controls (`ALL LOOKS` on desktop + `MENU` on all viewports).
- * On mobile (< md), `ALL LOOKS` is hidden so mobile shows only BrandWordmark + MENU.
+ * Right-side header action controls (`ALL LOOKS` + optional discreet Audio toggle on desktop,
+ * plus `MENU` on all viewports). On mobile (< md), `ALL LOOKS` and desktop audio text are moved
+ * cleanly into MenuDrawer so mobile shows BrandWordmark + MENU.
  */
 export function HeaderActions({
   allLooksLabel = 'ALL LOOKS',
   menuLabel = 'MENU',
   closeLabel = 'CLOSE',
+  soundOnLabel = 'SOUND ON',
+  soundOffLabel = 'SOUND OFF',
   showMenuButton = true,
+  showAudioToggle = true,
+  audioState = null,
   isAllLooksOpen = false,
   isMenuOpen = false,
   onToggleAllLooks,
@@ -24,6 +30,15 @@ export function HeaderActions({
 
   return (
     <div className={cn('flex items-center gap-2 sm:gap-3 shrink-0', className)}>
+      {showAudioToggle && audioState?.isEnabled ? (
+        <MusicPlayerControl
+          audioState={audioState}
+          soundOnLabel={soundOnLabel}
+          soundOffLabel={soundOffLabel}
+          className="hidden md:inline-flex"
+        />
+      ) : null}
+
       <button
         type="button"
         onClick={onToggleAllLooks}

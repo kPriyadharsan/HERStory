@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cn } from '../../../utils/cn.js';
 import { configureGsap, gsap, prefersReducedMotion } from '../../../utils/gsapConfig.js';
 import { toRomanNumeral } from '../experienceUtils.js';
+import { MusicPlayerControl } from './MusicPlayerControl.jsx';
 
 /**
  * Full-viewport / editorial side drawer (`z-50`) with GSAP entrance & exit,
@@ -13,6 +14,7 @@ export function MenuDrawer({
   experience,
   chapters = [],
   activeChapterIndex = null,
+  audioState = null,
   onClose,
   onSelectHero,
   onSelectChapter,
@@ -407,12 +409,21 @@ export function MenuDrawer({
 
         {/* Drawer footer */}
         <div className="shrink-0 px-6 sm:px-8 py-4 border-t border-white/10 flex items-center justify-between gap-4">
-          <span
-            style={{ color: 'var(--exp-text-secondary, #8E8C88)' }}
-            className="font-ui text-[10px] uppercase tracking-[0.2em]"
-          >
-            {chapterList.length > 0 ? `${chapterList.length} / ${chapterList.length}` : ''}
-          </span>
+          <div className="flex items-center gap-3">
+            <span
+              style={{ color: 'var(--exp-text-secondary, #8E8C88)' }}
+              className="font-ui text-[10px] uppercase tracking-[0.2em]"
+            >
+              {chapterList.length > 0 ? `${chapterList.length} / ${chapterList.length}` : ''}
+            </span>
+            {navConfig.showAudioToggle !== false && audioState?.isEnabled ? (
+              <MusicPlayerControl
+                audioState={audioState}
+                soundOnLabel={navConfig.soundOnLabel || 'SOUND ON'}
+                soundOffLabel={navConfig.soundOffLabel || 'SOUND OFF'}
+              />
+            ) : null}
+          </div>
 
           <button
             type="button"

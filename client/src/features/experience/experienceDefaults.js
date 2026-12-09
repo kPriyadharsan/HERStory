@@ -72,6 +72,8 @@ export function createDefaultNavigation(overrides = {}) {
     allLooksLabel: 'ALL LOOKS',
     menuLabel: 'MENU',
     closeLabel: 'CLOSE',
+    soundOnLabel: 'SOUND ON',
+    soundOffLabel: 'SOUND OFF',
     ...(overrides && typeof overrides === 'object' ? overrides : {}),
   };
 }
@@ -155,12 +157,26 @@ export function createDefaultPublishing(overrides = {}) {
 }
 
 function normalizeCallout(callout = {}) {
+  const startTime =
+    typeof callout.startTime === 'number' && Number.isFinite(callout.startTime) && callout.startTime >= 0
+      ? callout.startTime
+      : null;
+  const endTime =
+    typeof callout.endTime === 'number' && Number.isFinite(callout.endTime) && callout.endTime >= 0
+      ? callout.endTime
+      : null;
+
   return {
     id: callout.id || generateId('callout'),
-    label: callout.label ?? 'Detail Note',
+    label: callout.label ?? callout.text ?? 'Detail Note',
     detail: callout.detail ?? '',
     xPercent: typeof callout.xPercent === 'number' ? callout.xPercent : 50,
     yPercent: typeof callout.yPercent === 'number' ? callout.yPercent : 50,
+    startTime,
+    endTime,
+    showAnchorDot: callout.showAnchorDot !== false,
+    showConnectingLine: callout.showConnectingLine !== false,
+    align: callout.align || 'right',
   };
 }
 
@@ -248,6 +264,10 @@ export function createDefaultChapter(overrides = {}, index = 0) {
       textReveal: true,
       ...(source.animation && typeof source.animation === 'object' ? source.animation : {}),
     },
+    particles:
+      source.particles && typeof source.particles === 'object'
+        ? { ...source.particles }
+        : null,
   };
 }
 

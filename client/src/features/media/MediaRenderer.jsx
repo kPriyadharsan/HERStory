@@ -44,6 +44,8 @@ export function MediaRenderer({
   chapterLabel = '',
   chapterNumber,
   onMediaError,
+  onMediaDimensions,
+  onTimeUpdate,
 }) {
   const [erroredUrl, setErroredUrl] = useState('');
   const videoRef = useRef(null);
@@ -221,6 +223,17 @@ export function MediaRenderer({
           controls={controls}
           playsInline
           preload={preloadMode}
+          onLoadedMetadata={(event) => {
+            const el = event.currentTarget;
+            if (typeof onMediaDimensions === 'function' && el.videoWidth && el.videoHeight) {
+              onMediaDimensions({ width: el.videoWidth, height: el.videoHeight });
+            }
+          }}
+          onTimeUpdate={(event) => {
+            if (typeof onTimeUpdate === 'function') {
+              onTimeUpdate(event.currentTarget.currentTime);
+            }
+          }}
           onError={handleElementError}
           style={mediaStyle}
           className={cn(
@@ -235,6 +248,12 @@ export function MediaRenderer({
           alt={resolved.alt || chapterLabel || 'OurStory visual chapter'}
           loading="lazy"
           decoding="async"
+          onLoad={(event) => {
+            const el = event.currentTarget;
+            if (typeof onMediaDimensions === 'function' && el.naturalWidth && el.naturalHeight) {
+              onMediaDimensions({ width: el.naturalWidth, height: el.naturalHeight });
+            }
+          }}
           onError={handleElementError}
           style={mediaStyle}
           className={cn(

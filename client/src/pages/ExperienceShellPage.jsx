@@ -8,6 +8,7 @@ import { PersistentHeader } from '../features/experience/components/PersistentHe
 import { PreloaderScreen } from '../features/experience/components/PreloaderScreen.jsx';
 import { resolveThemeSettings } from '../features/experience/experienceUtils.js';
 import { useAssetPreloader } from '../hooks/useAssetPreloader.js';
+import { useAudioPlayer } from '../hooks/useAudioPlayer.js';
 
 export function ExperienceShellPage({
   experience: propExperience,
@@ -42,6 +43,8 @@ export function ExperienceShellPage({
     assetRegistry,
     enabled: experience?.preloader?.enabled !== false,
   });
+
+  const audioState = useAudioPlayer(experience?.audio, assetRegistry);
 
   const activeChapter =
     Number.isInteger(activeChapterIndex) &&
@@ -157,6 +160,7 @@ export function ExperienceShellPage({
       <PersistentHeader
         experience={experience}
         activeChapterIndex={activeChapterIndex}
+        audioState={audioState}
         isMenuOpen={isMenuOpen}
         isAllLooksOpen={isAllLooksOpen}
         onSelectHero={handleSelectHero}
@@ -174,6 +178,7 @@ export function ExperienceShellPage({
         animateHeroEntrance={!showPreloader}
         overlaysOpen={isMenuOpen || isAllLooksOpen || showPreloader}
         onSelectChapter={handleSelectChapter}
+        onSelectHero={handleSelectHero}
         onOpenAllLooks={() => setIsAllLooksOpen(true)}
       >
         <AllLooksOverlay
@@ -192,6 +197,7 @@ export function ExperienceShellPage({
         experience={experience}
         chapters={chapters}
         activeChapterIndex={activeChapterIndex}
+        audioState={audioState}
         onClose={() => setIsMenuOpen(false)}
         onSelectHero={handleSelectHero}
         onSelectChapter={handleSelectChapter}

@@ -10,6 +10,7 @@ import { HeaderActions } from './HeaderActions.jsx';
 export function PersistentHeader({
   experience,
   activeChapterIndex = null,
+  audioState = null,
   isMenuOpen = false,
   isAllLooksOpen = false,
   onSelectHero,
@@ -60,7 +61,11 @@ export function PersistentHeader({
           allLooksLabel={navConfig.allLooksLabel || 'ALL LOOKS'}
           menuLabel={navConfig.menuLabel || 'MENU'}
           closeLabel={navConfig.closeLabel || 'CLOSE'}
+          soundOnLabel={navConfig.soundOnLabel || 'SOUND ON'}
+          soundOffLabel={navConfig.soundOffLabel || 'SOUND OFF'}
           showMenuButton={navConfig.showMenuButton !== false}
+          showAudioToggle={navConfig.showAudioToggle !== false}
+          audioState={audioState}
           isAllLooksOpen={isAllLooksOpen}
           isMenuOpen={isMenuOpen}
           onToggleAllLooks={onToggleAllLooks}

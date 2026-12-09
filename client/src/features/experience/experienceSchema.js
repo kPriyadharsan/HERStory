@@ -96,6 +96,16 @@ export const PETAL_STYLES = Object.freeze(['rose', 'jasmine', 'blossom', 'gold',
 
 export const PETAL_DENSITIES = Object.freeze(['low', 'medium', 'high']);
 
+export const PARTICLE_DIRECTIONS = Object.freeze([
+  'down-left',
+  'down-right',
+  'down',
+  'drift',
+  'up',
+]);
+
+export const CALLOUT_ALIGNMENTS = Object.freeze(['right', 'left', 'top', 'bottom']);
+
 export const HERO_LAYOUTS = Object.freeze(['horizontal-bands']);
 
 export const PUBLISHING_STATUSES = Object.freeze(['draft', 'published']);
@@ -136,9 +146,26 @@ export const MEDIA_REF_SCHEMA = Object.freeze({
 export const CALLOUT_SCHEMA = Object.freeze({
   id: { type: 'string', required: true },
   label: { type: 'string', required: true },
+  text: { type: 'string', required: false, default: '' },
   detail: { type: 'string', required: false, default: '' },
   xPercent: { type: 'number', min: 0, max: 100, default: 50 },
   yPercent: { type: 'number', min: 0, max: 100, default: 50 },
+  startTime: { type: 'number', min: 0, required: false, nullable: true, default: null },
+  endTime: { type: 'number', min: 0, required: false, nullable: true, default: null },
+  showAnchorDot: { type: 'boolean', default: true },
+  showConnectingLine: { type: 'boolean', default: true },
+  align: { type: 'enum', values: CALLOUT_ALIGNMENTS, default: 'right' },
+});
+
+export const CHAPTER_PARTICLES_SCHEMA = Object.freeze({
+  enabled: { type: 'boolean', required: false, nullable: true, default: null },
+  count: { type: 'number', min: 0, max: 80, required: false, nullable: true, default: null },
+  speed: { type: 'number', min: 0.1, max: 5, required: false, nullable: true, default: null },
+  direction: { type: 'enum', values: PARTICLE_DIRECTIONS, required: false, nullable: true, default: null },
+  color: { type: 'hexColor', required: false, nullable: true, default: null },
+  opacity: { type: 'number', min: 0, max: 1, required: false, nullable: true, default: null },
+  blur: { type: 'number', min: 0, max: 12, required: false, nullable: true, default: null },
+  style: { type: 'enum', values: PETAL_STYLES, required: false, nullable: true, default: null },
 });
 
 export const GALLERY_ITEM_SCHEMA = Object.freeze({
@@ -179,6 +206,7 @@ export const CHAPTER_SCHEMA = Object.freeze({
   callouts: { type: 'array', itemSchema: CALLOUT_SCHEMA, maxItems: MAX_CALLOUTS_PER_CHAPTER, default: [] },
   gallery: { type: 'array', itemSchema: GALLERY_ITEM_SCHEMA, maxItems: MAX_GALLERY_ITEMS, default: [] },
   animation: { type: 'object', schema: CHAPTER_ANIMATION_SCHEMA, required: true },
+  particles: { type: 'object', schema: CHAPTER_PARTICLES_SCHEMA, required: false, nullable: true, default: null },
 });
 
 export const EXPERIENCE_SCHEMA = Object.freeze({
@@ -209,6 +237,8 @@ export const EXPERIENCE_SCHEMA = Object.freeze({
     allLooksLabel: { type: 'string', required: false, default: 'ALL LOOKS' },
     menuLabel: { type: 'string', required: false, default: 'MENU' },
     closeLabel: { type: 'string', required: false, default: 'CLOSE' },
+    soundOnLabel: { type: 'string', required: false, default: 'SOUND ON' },
+    soundOffLabel: { type: 'string', required: false, default: 'SOUND OFF' },
   }),
   preloader: Object.freeze({
     enabled: { type: 'boolean', default: true },

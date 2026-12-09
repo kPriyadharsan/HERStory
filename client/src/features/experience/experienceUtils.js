@@ -425,7 +425,44 @@ export function validateExperience(experience) {
               `Chapter ${idx + 1} callout ${cIdx + 1} yPercent must be between 0 and 100.`
             );
           }
+          if (
+            callout.startTime !== null &&
+            callout.startTime !== undefined &&
+            (typeof callout.startTime !== 'number' ||
+              !Number.isFinite(callout.startTime) ||
+              callout.startTime < 0)
+          ) {
+            addError(
+              `${calloutPrefix}.startTime`,
+              `Chapter ${idx + 1} callout ${cIdx + 1} startTime must be >= 0.`
+            );
+          }
+          if (
+            callout.endTime !== null &&
+            callout.endTime !== undefined &&
+            (typeof callout.endTime !== 'number' ||
+              !Number.isFinite(callout.endTime) ||
+              callout.endTime < 0)
+          ) {
+            addError(
+              `${calloutPrefix}.endTime`,
+              `Chapter ${idx + 1} callout ${cIdx + 1} endTime must be >= 0.`
+            );
+          }
         });
+      }
+
+      if (
+        chapter.particles &&
+        typeof chapter.particles === 'object' &&
+        typeof chapter.particles.color === 'string' &&
+        chapter.particles.color.trim() !== '' &&
+        !HEX_COLOR_REGEX.test(chapter.particles.color.trim())
+      ) {
+        addError(
+          `${prefix}.particles.color`,
+          `Chapter ${idx + 1} particles color must be a valid hex color.`
+        );
       }
     });
   }
@@ -515,13 +552,22 @@ export function resolveThemeSettings(experience, chapter = null) {
   };
 }
 
+const DENSITY_TO_PARTICLE_COUNT = {
+  low: 14,
+  medium: 26,
+  high: 42,
+};
+
 /**
- * Merges experience.effects with chapter.animation settings.
+ * Merges experience.effects + theme.petalColor + chapter.animation + chapter.particles.
  */
 export function resolveEffectSettings(experience, chapter = null) {
   const effects = createDefaultEffects(experience?.effects);
+  const theme = createDefaultTheme(experience?.theme);
   const chapterAnim =
     chapter?.animation && typeof chapter.animation === 'object' ? chapter.animation : {};
+  const chapterParticles =
+    chapter?.particles && typeof chapter.particles === 'object' ? chapter.particles : {};
 
   const zoomScale =
     typeof chapterAnim.zoomScale === 'number' && Number.isFinite(chapterAnim.zoomScale)
@@ -538,12 +584,52 @@ export function resolveEffectSettings(experience, chapter = null) {
   const kenBurns = Boolean(effects.imageZoom && rawKenBurns);
   const textReveal = Boolean(effects.textReveals && rawTextReveal);
 
+  const defaultCount = DENSITY_TO_PARTICLE_COUNT[effects.petalDensity] || 26;
+  const rawCount =
+    typeof chapterParticles.count === 'number' && Number.isFinite(chapterParticles.count)
+      ? chapterParticles.count
+      : defaultCount;
+  const rawSpeed =
+    typeof chapterParticles.speed === 'number' && Number.isFinite(chapterParticles.speed)
+      ? chapterParticles.speed
+      : 1;
+  const rawOpacity =
+    typeof chapterParticles.opacity === 'number' && Number.isFinite(chapterParticles.opacity)
+      ? chapterParticles.opacity
+      : 0.72;
+  const rawBlur =
+    typeof chapterParticles.blur === 'number' && Number.isFinite(chapterParticles.blur)
+      ? chapterParticles.blur
+      : 0;
+
+  const style = chapterParticles.style || effects.petalStyle || 'rose';
+  const particlesEnabled =
+    style !== 'none' &&
+    (chapterParticles.enabled !== undefined && chapterParticles.enabled !== null
+      ? Boolean(chapterParticles.enabled)
+      : Boolean(effects.floatingPetals && effects.particleEffects));
+
+  const particles = {
+    enabled: particlesEnabled,
+    count: Math.max(0, Math.min(80, Math.round(rawCount))),
+    speed: Math.max(0.1, Math.min(5, rawSpeed)),
+    direction: chapterParticles.direction || 'down-left',
+    color:
+      typeof chapterParticles.color === 'string' && chapterParticles.color.trim()
+        ? chapterParticles.color.trim()
+        : theme.petalColor,
+    opacity: Math.max(0, Math.min(1, rawOpacity)),
+    blur: Math.max(0, Math.min(12, rawBlur)),
+    style,
+  };
+
   return {
     ...effects,
     zoomScale,
     duration,
     kenBurns,
     textReveal,
+    particles,
     animation: {
       zoomScale,
       duration,
