@@ -191,6 +191,15 @@ export function StudioPage() {
       </header>
 
       <div className="flex-1 flex relative">
+        {mobileNavOpen ? (
+          <button
+            type="button"
+            aria-label="Close studio sidebar"
+            onClick={() => setMobileNavOpen(false)}
+            className="fixed inset-0 top-[54px] z-10 bg-[#080808]/75 lg:hidden cursor-pointer"
+          />
+        ) : null}
+
         {/* Left Navigation Sidebar */}
         <aside
           className={`${

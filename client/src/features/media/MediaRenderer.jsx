@@ -55,6 +55,7 @@ export function MediaRenderer({
   onTimeUpdate,
 }) {
   const [erroredUrl, setErroredUrl] = useState('');
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const videoRef = useRef(null);
 
   const resolved = useMemo(
@@ -107,17 +108,35 @@ export function MediaRenderer({
   useEffect(() => {
     const videoEl = videoRef.current;
     if (!videoEl || resolved.kind !== 'video' || !canRenderVisualMedia) {
-      return;
+      setAutoplayBlocked(false);
+      return undefined;
     }
 
-    if (shouldPlay && autoPlay) {
-      const playPromise = videoEl.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {});
+    const syncPlayback = () => {
+      const hidden = typeof document !== 'undefined' && document.hidden;
+      if (shouldPlay && autoPlay && !hidden) {
+        const playPromise = videoEl.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise
+            .then(() => setAutoplayBlocked(false))
+            .catch((err) => {
+              if (err?.name === 'NotAllowedError') {
+                setAutoplayBlocked(true);
+              }
+            });
+        }
+      } else {
+        videoEl.pause();
       }
-    } else {
-      videoEl.pause();
+    };
+
+    syncPlayback();
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', syncPlayback);
+      return () => document.removeEventListener('visibilitychange', syncPlayback);
     }
+    return undefined;
   }, [autoPlay, canRenderVisualMedia, resolved.kind, deliveryUrl, shouldPlay]);
 
   const numeral = formatChapterNumeral(chapterNumber);
@@ -265,8 +284,8 @@ export function MediaRenderer({
           onError={handleElementError}
           style={mediaStyle}
           className={cn(
-            'w-full h-full block transition-transform duration-700 ease-out',
-            enableZoom && 'hover:scale-105'
+            'w-full h-full block transition-transform duration-700 ease-out motion-reduce:transition-none',
+            enableZoom && 'hover:scale-105 motion-reduce:hover:scale-100'
           )}
         />
       ) : (
@@ -286,11 +305,24 @@ export function MediaRenderer({
           onError={handleElementError}
           style={mediaStyle}
           className={cn(
-            'w-full h-full block transition-transform duration-700 ease-out',
-            enableZoom && 'hover:scale-105'
+            'w-full h-full block transition-transform duration-700 ease-out motion-reduce:transition-none',
+            enableZoom && 'hover:scale-105 motion-reduce:hover:scale-100'
           )}
         />
       )}
+
+      {resolved.kind === 'video' && autoplayBlocked && !controls ? (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            videoRef.current?.play().then(() => setAutoplayBlocked(false)).catch(() => {});
+          }}
+          className="absolute bottom-4 right-4 z-20 px-3 py-1.5 bg-[#080808]/85 backdrop-blur-sm border border-[#F5E027]/60 text-[10px] font-ui uppercase tracking-[0.18em] text-[#F5E027] cursor-pointer"
+        >
+          Tap to Play
+        </button>
+      ) : null}
     </div>
   );
 }

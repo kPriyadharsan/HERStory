@@ -150,7 +150,7 @@ export function EndCardStage({
       aria-label="Story ending dedication"
       data-testid="end-card-stage"
       style={themeSettings.cssVariables}
-      className="relative w-full h-full overflow-y-auto lg:overflow-hidden bg-[#080808] text-[#F5F3EE]"
+      className="relative w-full h-full overflow-y-auto overflow-x-hidden bg-[#080808] text-[#F5F3EE]"
     >
       {/* Subtle background petals */}
       <PetalCanvas

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getHeroPreviewMedia } from '../features/experience/experienceUtils.js';
 import { resolveMediaAsset } from '../features/media/mediaUtils.js';
+import { getVideoPosterUrl } from '../utils/cloudinaryUrl.js';
 
 const DEFAULT_MIN_DURATION_MS = 1100;
 const DEFAULT_MAX_WAIT_MS = 3200;
@@ -24,11 +25,15 @@ function collectPreloadTargets(experience, assetRegistry) {
       }
     }
 
-    if (resolved.posterUrl) {
-      const posterKey = `image:${resolved.posterUrl}`;
+    const derivedPoster =
+      resolved.posterUrl ||
+      (resolved.kind === 'video' ? getVideoPosterUrl(resolved.url) : '');
+
+    if (derivedPoster) {
+      const posterKey = `image:${derivedPoster}`;
       if (!seen.has(posterKey)) {
         seen.add(posterKey);
-        targets.push({ key: posterKey, kind: 'image', url: resolved.posterUrl });
+        targets.push({ key: posterKey, kind: 'image', url: derivedPoster });
       }
     }
   }
