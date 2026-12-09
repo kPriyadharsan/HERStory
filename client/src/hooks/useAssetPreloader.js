@@ -5,7 +5,33 @@ import { getVideoPosterUrl } from '../utils/cloudinaryUrl.js';
 
 const DEFAULT_MIN_DURATION_MS = 1100;
 const DEFAULT_MAX_WAIT_MS = 3200;
-const PER_VIDEO_TIMEOUT_MS = 2500;
+const PER_VIDEO_TIMEOUT_MS = 3000;
+
+function addTargetFromRef(mediaRef, assetRegistry, seen, targets) {
+  if (!mediaRef) return;
+  const resolved = resolveMediaAsset(mediaRef, assetRegistry);
+
+  if (resolved.resolved && resolved.url && !resolved.isPlaceholder) {
+    const kind = resolved.kind === 'video' ? 'video' : 'image';
+    const key = `${kind}:${resolved.url}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      targets.push({ key, kind, url: resolved.url });
+    }
+  }
+
+  const derivedPoster =
+    resolved.posterUrl ||
+    (resolved.kind === 'video' ? getVideoPosterUrl(resolved.url) : '');
+
+  if (derivedPoster) {
+    const posterKey = `image:${derivedPoster}`;
+    if (!seen.has(posterKey)) {
+      seen.add(posterKey);
+      targets.push({ key: posterKey, kind: 'image', url: derivedPoster });
+    }
+  }
+}
 
 function collectPreloadTargets(experience, assetRegistry) {
   const chapters = Array.isArray(experience?.chapters) ? experience.chapters : [];
@@ -13,28 +39,9 @@ function collectPreloadTargets(experience, assetRegistry) {
   const targets = [];
 
   for (const chapter of chapters) {
-    const previewRef = getHeroPreviewMedia(chapter);
-    const resolved = resolveMediaAsset(previewRef, assetRegistry);
-
-    if (resolved.resolved && resolved.url && !resolved.isPlaceholder) {
-      const kind = resolved.kind === 'video' ? 'video' : 'image';
-      const key = `${kind}:${resolved.url}`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        targets.push({ key, kind, url: resolved.url });
-      }
-    }
-
-    const derivedPoster =
-      resolved.posterUrl ||
-      (resolved.kind === 'video' ? getVideoPosterUrl(resolved.url) : '');
-
-    if (derivedPoster) {
-      const posterKey = `image:${derivedPoster}`;
-      if (!seen.has(posterKey)) {
-        seen.add(posterKey);
-        targets.push({ key: posterKey, kind: 'image', url: derivedPoster });
-      }
+    addTargetFromRef(getHeroPreviewMedia(chapter), assetRegistry, seen, targets);
+    if (chapter?.primaryMedia) {
+      addTargetFromRef(chapter.primaryMedia, assetRegistry, seen, targets);
     }
   }
 
@@ -166,7 +173,7 @@ export function useAssetPreloader(experience, { assetRegistry = {}, enabled = tr
 
       if (target.kind === 'video') {
         const video = document.createElement('video');
-        video.preload = 'metadata';
+        video.preload = 'auto';
         video.muted = true;
         video.playsInline = true;
 
@@ -180,8 +187,8 @@ export function useAssetPreloader(experience, { assetRegistry = {}, enabled = tr
           settleOnce();
         };
 
-        video.addEventListener('loadedmetadata', onLoaded, { once: true });
         video.addEventListener('canplay', onLoaded, { once: true });
+        video.addEventListener('loadeddata', onLoaded, { once: true });
         video.addEventListener('error', onLoaded, { once: true });
         video.src = target.url;
         if (typeof video.load === 'function') {
@@ -194,8 +201,8 @@ export function useAssetPreloader(experience, { assetRegistry = {}, enabled = tr
 
         cleanups.push(() => {
           clearTimeout(videoTimeout);
-          video.removeEventListener('loadedmetadata', onLoaded);
           video.removeEventListener('canplay', onLoaded);
+          video.removeEventListener('loadeddata', onLoaded);
           video.removeEventListener('error', onLoaded);
           video.removeAttribute('src');
           if (typeof video.load === 'function') {

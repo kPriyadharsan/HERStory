@@ -30,7 +30,7 @@ export function ChapterNavigation({
     >
       <div
         className={cn(
-          'mx-auto flex items-center flex-nowrap h-[52px]',
+          'mx-auto flex items-center flex-nowrap h-[48px]',
           isDense ? 'gap-0.5 lg:gap-1.5' : 'gap-1.5 lg:gap-3'
         )}
       >
@@ -38,6 +38,7 @@ export function ChapterNavigation({
           const isActive = activeChapterIndex === idx;
           const numeral = chapter?.romanNumeral || toRomanNumeral(idx + 1);
           const label = chapter?.navLabel || chapter?.title || numeral || `${idx + 1}`;
+          const chapterAccent = chapter?.accentColor || '#F5E027';
 
           return (
             <button
@@ -45,55 +46,24 @@ export function ChapterNavigation({
               type="button"
               onClick={() => onSelectChapter?.(idx)}
               aria-current={isActive ? 'step' : undefined}
-              style={{
-                color: isActive
-                  ? 'var(--exp-accent, #F5E027)'
-                  : 'var(--exp-text-secondary, #8E8C88)',
-              }}
+              style={isActive ? { color: chapterAccent } : undefined}
               className={cn(
                 'group relative h-full inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap',
-                'font-ui uppercase transition-colors duration-200 cursor-pointer select-none',
+                'font-ui text-[10px] tracking-[0.16em] uppercase transition-colors duration-200 cursor-pointer select-none',
                 'focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--exp-accent,#F5E027)]',
-                isDense
-                  ? 'px-2 text-[10px] tracking-[0.14em]'
-                  : 'px-2.5 lg:px-3 text-[11px] tracking-[0.16em]'
+                isDense ? 'px-2' : 'px-2.5 lg:px-3',
+                !isActive && 'text-[#F5F3EE]/40 hover:text-[#F5F3EE]/80'
               )}
             >
-              {showRomanNumerals && numeral ? (
-                <span
-                  style={{
-                    color: isActive
-                      ? 'var(--exp-accent, #F5E027)'
-                      : 'var(--exp-text-secondary, #8E8C88)',
-                  }}
-                  className={cn(
-                    'font-serif-editorial italic text-xs tracking-normal transition-opacity duration-200',
-                    isActive ? 'opacity-100' : 'opacity-65 group-hover:opacity-100'
-                  )}
-                >
-                  {numeral}
-                </span>
-              ) : null}
-
-              <span
-                className={cn(
-                  'transition-colors duration-200',
-                  !isActive && 'group-hover:text-[var(--exp-text-primary,#F5F3EE)]'
-                )}
-              >
-                {label}
-              </span>
+              {showRomanNumerals && numeral ? <span>{numeral}</span> : null}
+              <span>{label}</span>
 
               <span
                 aria-hidden="true"
-                style={{
-                  backgroundColor: 'var(--exp-accent, #F5E027)',
-                }}
+                style={{ backgroundColor: chapterAccent }}
                 className={cn(
-                  'absolute bottom-0 left-2 right-2 h-[2px] transition-all duration-300 origin-center',
-                  isActive
-                    ? 'opacity-100 scale-x-100'
-                    : 'opacity-0 scale-x-0 group-hover:opacity-40 group-hover:scale-x-75'
+                  'absolute bottom-0 left-2 right-2 h-[1.5px] transition-all duration-300 origin-center',
+                  isActive ? 'opacity-100 scale-x-100' : 'opacity-0 scale-x-0'
                 )}
               />
             </button>

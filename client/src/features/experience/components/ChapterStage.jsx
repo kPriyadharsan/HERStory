@@ -6,7 +6,6 @@ import { MEDIA_TYPES } from '../experienceSchema.js';
 import { resolveEffectSettings, resolveThemeSettings } from '../experienceUtils.js';
 import { ChapterGalleryModal } from './ChapterGalleryModal.jsx';
 import { ChapterHud } from './ChapterHud.jsx';
-import { PetalCanvas } from './PetalCanvas.jsx';
 import { SpatialCalloutLayer } from './SpatialCalloutLayer.jsx';
 
 function computeRenderedMediaBounds(containerWidth, containerHeight, naturalSize, objectFit) {
@@ -325,9 +324,6 @@ export function ChapterStage({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-[#080808]/90 via-[#080808]/35 to-transparent z-10"
       />
-
-      {/* Per-chapter Canvas 2D Petal Particle Effects */}
-      <PetalCanvas {...resolvedEffects.particles} />
 
       {/* Optional Oversized Editorial Overlay Word */}
       {chapter.showOverlayDisplayText && chapter.overlayDisplayText ? (

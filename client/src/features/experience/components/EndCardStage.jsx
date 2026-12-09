@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '../../../utils/cn.js';
 import { gsap, prefersReducedMotion } from '../../../utils/gsapConfig.js';
 import { MediaRenderer } from '../../media/MediaRenderer.jsx';
-import { getHeroPreviewMedia, resolveEffectSettings, resolveThemeSettings } from '../experienceUtils.js';
-import { PetalCanvas } from './PetalCanvas.jsx';
+import { getHeroPreviewMedia, resolveThemeSettings } from '../experienceUtils.js';
 
 function renderEditorialHeadline(headline = '', accentWord = '', accentColor = '#F5E027') {
   const cleanHeadline = typeof headline === 'string' ? headline.trim() : '';
@@ -60,10 +59,6 @@ export function EndCardStage({
 
   const themeSettings = useMemo(
     () => resolveThemeSettings(experience, null),
-    [experience]
-  );
-  const resolvedEffects = useMemo(
-    () => resolveEffectSettings(experience, null),
     [experience]
   );
 
@@ -152,12 +147,6 @@ export function EndCardStage({
       style={themeSettings.cssVariables}
       className="relative w-full h-full overflow-y-auto overflow-x-hidden bg-[#080808] text-[#F5F3EE]"
     >
-      {/* Subtle background petals */}
-      <PetalCanvas
-        {...resolvedEffects.particles}
-        opacity={Math.min(0.45, resolvedEffects.particles.opacity ?? 0.45)}
-      />
-
       <div className="relative z-10 h-full max-w-[1600px] mx-auto px-5 sm:px-8 lg:px-12 py-6 lg:py-10 flex flex-col lg:flex-row items-stretch gap-8 lg:gap-14">
         {/* Left: Dynamic Vertical Chapter Thumbnail Stack */}
         {showDockedThumbnails && chapters.length > 0 ? (

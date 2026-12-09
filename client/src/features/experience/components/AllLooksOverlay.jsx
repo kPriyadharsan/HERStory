@@ -140,7 +140,7 @@ export function AllLooksOverlay({
         backgroundColor: 'color-mix(in srgb, var(--exp-bg, #080808) 97%, transparent)',
         color: 'var(--exp-text-primary, #F5F3EE)',
       }}
-      className="fixed inset-0 pt-[52px] z-[35] backdrop-blur-md flex flex-col overflow-hidden"
+      className="fixed inset-0 pt-[48px] z-[35] backdrop-blur-md flex flex-col overflow-hidden"
     >
       {/* Editorial contact-sheet sub-header */}
       <div className="shrink-0 border-b border-white/10">

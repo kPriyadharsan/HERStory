@@ -257,7 +257,7 @@ export function TransitionDirector({
       aria-hidden="true"
       data-testid="transition-director"
       data-transition-type={transition.type}
-      className="fixed top-[52px] inset-x-0 bottom-0 z-30 pointer-events-auto overflow-hidden"
+      className="fixed top-[48px] inset-x-0 bottom-0 z-30 pointer-events-auto overflow-hidden"
     >
       {transition.type === 'bloom-dissolve' ? (
         <div

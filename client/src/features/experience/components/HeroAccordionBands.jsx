@@ -19,6 +19,7 @@ export function HeroAccordionBands({
   forceTouchMode = false,
   onEnterChapter,
   onOpenAllLooks,
+  onExitingChange,
 }) {
   const [activeBandIndex, setActiveBandIndex] = useState(null);
   const [enteringIndex, setEnteringIndex] = useState(null);
@@ -70,7 +71,8 @@ export function HeroAccordionBands({
   useEffect(() => {
     isEnteringRef.current = false;
     setEnteringIndex(null);
-  }, [chapters]);
+    onExitingChange?.(false);
+  }, [chapters, onExitingChange]);
 
   // Alternating staggered horizontal GSAP entrance
   useEffect(() => {
@@ -168,9 +170,11 @@ export function HeroAccordionBands({
       isEnteringRef.current = true;
       setEnteringIndex(safeIndex);
       setActiveBandIndex(safeIndex);
+      onExitingChange?.(true);
 
       if (prefersReducedMotion()) {
         isEnteringRef.current = false;
+        onExitingChange?.(false);
         onEnterChapter?.(safeIndex);
         return;
       }
@@ -181,6 +185,7 @@ export function HeroAccordionBands({
       const tl = gsap.timeline({
         onComplete: () => {
           isEnteringRef.current = false;
+          onExitingChange?.(false);
           onEnterChapter?.(safeIndex);
         },
       });
@@ -236,7 +241,7 @@ export function HeroAccordionBands({
         );
       }
     },
-    [chapters.length, onEnterChapter, overlaysOpen]
+    [chapters.length, onEnterChapter, onExitingChange, overlaysOpen]
   );
 
   const handleBandHover = useCallback(

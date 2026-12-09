@@ -2,9 +2,8 @@ import { cn } from '../../../utils/cn.js';
 import { MusicPlayerControl } from './MusicPlayerControl.jsx';
 
 /**
- * Right-side header action controls (`ALL LOOKS` + optional discreet Audio toggle on desktop,
- * plus `MENU` on all viewports). On mobile (< md), `ALL LOOKS` and desktop audio text are moved
- * cleanly into MenuDrawer so mobile shows BrandWordmark + MENU.
+ * Right-side header action controls (`ALL LOOKS` borderless text button + optional
+ * discreet Audio toggle on desktop, plus pill `MENU` button with 2-bar `=` SVG icon).
  */
 export function HeaderActions({
   allLooksLabel = 'ALL LOOKS',
@@ -30,7 +29,7 @@ export function HeaderActions({
     : menuLabel || 'MENU';
 
   return (
-    <div className={cn('flex items-center gap-2 sm:gap-3 shrink-0', className)}>
+    <div className={cn('flex items-center gap-3 sm:gap-4 shrink-0', className)}>
       {showAudioToggle && audioState?.isEnabled && !compactViewport ? (
         <MusicPlayerControl
           audioState={audioState}
@@ -46,31 +45,15 @@ export function HeaderActions({
           onClick={onToggleAllLooks}
           aria-expanded={isAllLooksOpen}
           aria-controls="all-looks-overlay"
-          style={{
-            color: isAllLooksOpen
-              ? 'var(--exp-accent, #F5E027)'
-              : 'var(--exp-text-primary, #F5F3EE)',
-            borderColor: isAllLooksOpen
-              ? 'var(--exp-accent, #F5E027)'
-              : 'var(--color-border-subtle, rgba(255, 255, 255, 0.10))',
-          }}
+          style={isAllLooksOpen ? { color: '#F5E027' } : undefined}
           className={cn(
-            'hidden md:inline-flex items-center gap-2 px-3 py-1.5 border',
+            'hidden md:inline-flex items-center py-1',
             'font-ui text-[10px] uppercase tracking-[0.18em] whitespace-nowrap',
             'transition-colors duration-200 cursor-pointer select-none',
-            'hover:border-[var(--exp-accent,#F5E027)] hover:text-[var(--exp-accent,#F5E027)]',
-            'focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--exp-accent,#F5E027)]'
+            !isAllLooksOpen && 'text-[#F5F3EE]/65 hover:text-[#F5F3EE]',
+            'focus:outline-none focus-visible:ring-1 focus-visible:ring-[#F5E027]'
           )}
         >
-          <span
-            aria-hidden="true"
-            className="grid grid-cols-2 gap-[2px] w-2.5 h-2.5"
-          >
-            <span className="bg-current opacity-85" />
-            <span className="bg-current opacity-50" />
-            <span className="bg-current opacity-50" />
-            <span className="bg-current opacity-85" />
-          </span>
           <span>{resolvedAllLooksText}</span>
         </button>
       ) : null}
@@ -81,40 +64,38 @@ export function HeaderActions({
           onClick={onToggleMenu}
           aria-expanded={isMenuOpen}
           aria-controls="experience-menu-drawer"
-          style={{
-            color: isMenuOpen
-              ? 'var(--exp-bg, #080808)'
-              : 'var(--exp-text-primary, #F5F3EE)',
-            backgroundColor: isMenuOpen
-              ? 'var(--exp-accent, #F5E027)'
-              : 'transparent',
-            borderColor: isMenuOpen
-              ? 'var(--exp-accent, #F5E027)'
-              : 'var(--color-border-subtle, rgba(255, 255, 255, 0.10))',
-          }}
           className={cn(
-            'inline-flex items-center gap-2 px-3 py-1.5 border',
+            'rounded-full border px-3.5 py-1 inline-flex items-center gap-2',
             'font-ui text-[10px] uppercase tracking-[0.18em] whitespace-nowrap',
             'transition-colors duration-200 cursor-pointer select-none',
-            !isMenuOpen && 'hover:border-[var(--exp-accent,#F5E027)] hover:text-[var(--exp-accent,#F5E027)]',
-            'focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--exp-accent,#F5E027)]'
+            isMenuOpen
+              ? 'bg-[#F5E027] text-[#080808] border-[#F5E027]'
+              : 'border-white/30 text-[#F5F3EE] hover:border-white/60',
+            'focus:outline-none focus-visible:ring-1 focus-visible:ring-[#F5E027]'
           )}
         >
-          <span aria-hidden="true" className="flex flex-col justify-center gap-[3px] w-3 h-2.5">
-            <span
-              className={cn(
-                'block h-[1.5px] w-full bg-current transition-transform duration-200',
-                isMenuOpen && 'translate-y-[2.25px] rotate-45'
-              )}
-            />
-            <span
-              className={cn(
-                'block h-[1.5px] w-full bg-current transition-transform duration-200',
-                isMenuOpen && '-translate-y-[2.25px] -rotate-45'
-              )}
-            />
-          </span>
           <span>{resolvedMenuText}</span>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 14 8"
+            className="w-3 h-2 shrink-0"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          >
+            {isMenuOpen ? (
+              <>
+                <line x1="2" y1="1" x2="12" y2="7" />
+                <line x1="2" y1="7" x2="12" y2="1" />
+              </>
+            ) : (
+              <>
+                <line x1="1" y1="2" x2="13" y2="2" />
+                <line x1="1" y1="6" x2="13" y2="6" />
+              </>
+            )}
+          </svg>
         </button>
       ) : null}
     </div>

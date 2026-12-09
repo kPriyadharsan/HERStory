@@ -23,17 +23,17 @@ export function PreloaderScreen({
 
     if (isVisible) {
       if (prefersReducedMotion()) {
-        gsap.set(container, { yPercent: 0, opacity: 1 });
+        gsap.set(container, { opacity: 1 });
         gsap.set(content, { y: 0, opacity: 1 });
         return undefined;
       }
 
       const ctx = gsap.context(() => {
-        gsap.set(container, { yPercent: 0, opacity: 1 });
+        gsap.set(container, { opacity: 1 });
         gsap.fromTo(
           content,
-          { y: 18, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out' }
+          { y: 14, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.55, ease: 'power3.out' }
         );
       }, containerRef);
 
@@ -46,25 +46,14 @@ export function PreloaderScreen({
     }
 
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
+      gsap.to(container, {
+        opacity: 0,
+        duration: 0.45,
+        ease: 'power2.inOut',
         onComplete: () => {
           onExitCompleteRef.current?.();
         },
       });
-      tl.to(content, {
-        y: -16,
-        opacity: 0,
-        duration: 0.35,
-        ease: 'power2.in',
-      }).to(
-        container,
-        {
-          yPercent: -100,
-          duration: 0.65,
-          ease: 'power3.inOut',
-        },
-        '-=0.1'
-      );
     }, containerRef);
 
     return () => ctx.revert();
@@ -87,33 +76,25 @@ export function PreloaderScreen({
       className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#080808] px-6 select-none overflow-hidden"
     >
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(245,224,39,0.06),transparent_60%)]"
-      />
-
-      <div
         ref={contentRef}
-        className="relative z-10 flex flex-col items-center text-center max-w-xl w-full space-y-6"
+        className="relative z-10 flex flex-col items-center text-center max-w-4xl w-full space-y-6"
       >
         <div className="space-y-3">
           <h1
-            className="font-display text-6xl sm:text-8xl uppercase tracking-[0.04em] leading-none"
+            className="font-display text-[clamp(4.5rem,13vw,9.5rem)] leading-[0.86] tracking-[0.02em] text-[#F5E027] uppercase"
             style={{ color: 'var(--exp-accent, #F5E027)' }}
           >
             {wordmark}
           </h1>
           {subtitle ? (
-            <p
-              className="font-ui text-[11px] sm:text-xs uppercase tracking-[0.28em]"
-              style={{ color: 'var(--exp-text-secondary, #8E8C88)' }}
-            >
+            <p className="font-ui text-[10px] uppercase tracking-[0.28em] text-[#8E8C88]">
               {subtitle}
             </p>
           ) : null}
         </div>
 
-        <div className="w-56 sm:w-64 space-y-2">
-          <div className="h-[2px] w-full bg-[#F5F3EE]/12 overflow-hidden">
+        <div className="w-40 space-y-2">
+          <div className="h-px w-full bg-[#F5F3EE]/12 overflow-hidden">
             <div
               className="h-full transition-[width] duration-200 ease-out"
               style={{

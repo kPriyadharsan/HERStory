@@ -4,8 +4,8 @@ import { ChapterNavigation } from './ChapterNavigation.jsx';
 import { HeaderActions } from './HeaderActions.jsx';
 
 /**
- * Fixed 52px persistent obsidian header bar (`z-40`) with BrandWordmark (left),
- * desktop ChapterNavigation (center), and HeaderActions (right).
+ * Fixed 48px persistent solid matte obsidian header bar (`z-40`) with
+ * BrandWordmark (left), desktop ChapterNavigation (center), and HeaderActions (right).
  */
 export function PersistentHeader({
   experience,
@@ -33,12 +33,12 @@ export function PersistentHeader({
   return (
     <header
       style={{
-        backgroundColor: 'color-mix(in srgb, var(--exp-surface, #0D0D0F) 95%, transparent)',
+        backgroundColor: 'var(--exp-bg, #080808)',
         color: 'var(--exp-text-primary, #F5F3EE)',
       }}
       className={cn(
-        'fixed top-0 left-0 right-0 h-[52px] z-40',
-        'bg-[#0D0D0F]/95 backdrop-blur-md border-b border-white/10',
+        'fixed top-0 left-0 right-0 h-[48px] z-40',
+        'bg-[#080808] border-b border-white/[0.08]',
         className
       )}
     >
