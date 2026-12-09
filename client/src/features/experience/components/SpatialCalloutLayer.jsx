@@ -2,6 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '../../../utils/cn.js';
 import { gsap, prefersReducedMotion } from '../../../utils/gsapConfig.js';
 
+const SEQUENTIAL_INITIAL_DELAY_MS = 1200;
+const SEQUENTIAL_DISPLAY_MS = 2600;
+const SEQUENTIAL_GAP_MS = 350;
+
 function isCalloutVisibleAtTime(callout, currentTime) {
   const hasStart = typeof callout.startTime === 'number' && Number.isFinite(callout.startTime);
   const hasEnd = typeof callout.endTime === 'number' && Number.isFinite(callout.endTime);
@@ -15,7 +19,26 @@ function isCalloutVisibleAtTime(callout, currentTime) {
   return true;
 }
 
-function CalloutNode({ callout, accentColor, isExpanded, onToggle }) {
+function resolveEffectiveMode(calloutMode, callouts) {
+  if (calloutMode === 'simultaneous' || calloutMode === 'timed' || calloutMode === 'sequential') {
+    return calloutMode;
+  }
+  const hasExplicitTimings = Array.isArray(callouts) && callouts.some(
+    (c) =>
+      c &&
+      ((typeof c.startTime === 'number' && Number.isFinite(c.startTime)) ||
+        (typeof c.endTime === 'number' && Number.isFinite(c.endTime)))
+  );
+  return hasExplicitTimings ? 'timed' : 'sequential';
+}
+
+function CalloutNode({
+  callout,
+  accentColor,
+  isExpanded,
+  onToggle,
+  onHoverChange,
+}) {
   const align = callout.align || 'right';
   const showDot = callout.showAnchorDot !== false;
   const showLine = callout.showConnectingLine !== false;
@@ -31,12 +54,14 @@ function CalloutNode({ callout, accentColor, isExpanded, onToggle }) {
           : 'flex-row';
 
   const lineClass =
-    align === 'top' || align === 'bottom' ? 'w-px h-5' : 'h-px w-6';
+    align === 'top' || align === 'bottom' ? 'w-px h-[22px]' : 'h-px w-[22px]';
 
   return (
     <div
       data-spatial-callout
       data-callout-id={callout.id}
+      onMouseEnter={() => onHoverChange?.(true)}
+      onMouseLeave={() => onHoverChange?.(false)}
       style={{
         left: `${callout.xPercent}%`,
         top: `${callout.yPercent}%`,
@@ -53,20 +78,20 @@ function CalloutNode({ callout, accentColor, isExpanded, onToggle }) {
           onClick={onToggle}
           aria-expanded={isExpanded}
           aria-label={`Inspect detail: ${labelText}`}
-          className="relative flex items-center justify-center w-4 h-4 rounded-full cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--exp-accent,#F5E027)]"
+          className="relative flex items-center justify-center w-3.5 h-3.5 rounded-full cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--exp-accent,#F5E027)]"
         >
           <span
             aria-hidden="true"
             style={{ backgroundColor: accentColor }}
-            className="absolute inset-0 rounded-full opacity-35 animate-ping"
+            className="absolute w-3 h-3 rounded-full opacity-30 animate-ping"
           />
           <span
             aria-hidden="true"
             style={{
               backgroundColor: accentColor,
-              boxShadow: `0 0 10px ${accentColor}`,
+              boxShadow: `0 0 8px ${accentColor}`,
             }}
-            className="relative w-2 h-2 rounded-full border border-[#080808]"
+            className="relative w-1.5 h-1.5 rounded-full"
           />
         </button>
       ) : null}
@@ -74,7 +99,7 @@ function CalloutNode({ callout, accentColor, isExpanded, onToggle }) {
       {showLine ? (
         <span
           aria-hidden="true"
-          className={cn('bg-white/35 shrink-0', lineClass)}
+          className={cn('bg-white/40 shrink-0', lineClass)}
         />
       ) : null}
 
@@ -83,19 +108,19 @@ function CalloutNode({ callout, accentColor, isExpanded, onToggle }) {
         onClick={onToggle}
         aria-expanded={isExpanded}
         className={cn(
-          'group text-left px-3 py-1.5 rounded-full border border-white/15',
-          'bg-[#080808]/75 backdrop-blur-md transition-all duration-200 cursor-pointer',
-          'hover:border-white/35 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--exp-accent,#F5E027)]',
-          isExpanded && 'rounded-xl border-[var(--exp-accent,#F5E027)]/60 max-w-[230px]'
+          'group text-left px-3 py-1 rounded-full border border-white/20',
+          'bg-[#0A0A0C]/75 backdrop-blur-md transition-all duration-200 cursor-pointer',
+          'hover:border-white/40 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--exp-accent,#F5E027)]',
+          isExpanded && 'rounded-xl py-1.5 border-[var(--exp-accent,#F5E027)]/60 max-w-[230px]'
         )}
       >
-        <span className="block font-ui text-[10px] uppercase tracking-[0.18em] text-[#F5F3EE] whitespace-nowrap">
+        <span className="block font-ui text-[9px] uppercase tracking-[0.2em] text-[#F5F3EE] whitespace-nowrap">
           {labelText}
         </span>
         {callout.detail ? (
           <span
             className={cn(
-              'block font-serif-editorial italic text-xs text-[#F5F3EE]/80 leading-snug transition-all',
+              'block font-serif-editorial italic text-xs text-[#F5F3EE]/85 leading-snug transition-all',
               isExpanded ? 'mt-1 opacity-100' : 'hidden group-hover:block mt-1'
             )}
           >
@@ -109,6 +134,7 @@ function CalloutNode({ callout, accentColor, isExpanded, onToggle }) {
 
 export function SpatialCalloutLayer({
   callouts = [],
+  calloutMode = 'sequential',
   enabled = true,
   currentTime = 0,
   accentColor = '#F5E027',
@@ -116,12 +142,104 @@ export function SpatialCalloutLayer({
   className = '',
 }) {
   const [expandedId, setExpandedId] = useState(null);
+  const [hoveredId, setHoveredId] = useState(null);
+  const [seqState, setSeqState] = useState({
+    phase: 'initial', // 'initial' | 'showing' | 'gap'
+    activeIndex: -1,
+    nextIndex: 0,
+  });
   const layerRef = useRef(null);
 
+  const safeCallouts = useMemo(
+    () => (Array.isArray(callouts) ? callouts.filter(Boolean) : []),
+    [callouts]
+  );
+  const calloutsKey = safeCallouts.map((c) => c.id).join(',');
+  const effectiveMode = useMemo(
+    () => resolveEffectiveMode(calloutMode, safeCallouts),
+    [calloutMode, safeCallouts]
+  );
+  const isCyclePaused = Boolean(expandedId || hoveredId);
+
+  // Reset sequential state when callouts list, mode, or enabled changes
+  useEffect(() => {
+    setExpandedId(null);
+    setHoveredId(null);
+    setSeqState({
+      phase: 'initial',
+      activeIndex: -1,
+      nextIndex: 0,
+    });
+  }, [calloutsKey, effectiveMode, enabled]);
+
+  // Sequential auto-cycle state machine: 1.2s delay -> 2.6s active -> 0.35s gap -> next
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      !enabled ||
+      effectiveMode !== 'sequential' ||
+      safeCallouts.length === 0 ||
+      isCyclePaused
+    ) {
+      return undefined;
+    }
+
+    if (seqState.phase === 'initial') {
+      const timer = window.setTimeout(() => {
+        setSeqState({
+          phase: 'showing',
+          activeIndex: 0,
+          nextIndex: safeCallouts.length > 1 ? 1 : 0,
+        });
+      }, SEQUENTIAL_INITIAL_DELAY_MS);
+      return () => window.clearTimeout(timer);
+    }
+
+    if (seqState.phase === 'showing') {
+      if (safeCallouts.length <= 1) {
+        return undefined;
+      }
+      const nextIdx = (seqState.activeIndex + 1) % safeCallouts.length;
+      const timer = window.setTimeout(() => {
+        setSeqState({
+          phase: 'gap',
+          activeIndex: -1,
+          nextIndex: nextIdx,
+        });
+      }, SEQUENTIAL_DISPLAY_MS);
+      return () => window.clearTimeout(timer);
+    }
+
+    if (seqState.phase === 'gap') {
+      const timer = window.setTimeout(() => {
+        const idx = seqState.nextIndex % safeCallouts.length;
+        setSeqState({
+          phase: 'showing',
+          activeIndex: idx,
+          nextIndex: (idx + 1) % safeCallouts.length,
+        });
+      }, SEQUENTIAL_GAP_MS);
+      return () => window.clearTimeout(timer);
+    }
+
+    return undefined;
+  }, [effectiveMode, enabled, isCyclePaused, safeCallouts.length, seqState]);
+
   const visibleCallouts = useMemo(() => {
-    if (!enabled || !Array.isArray(callouts)) return [];
-    return callouts.filter((c) => c && isCalloutVisibleAtTime(c, currentTime));
-  }, [callouts, currentTime, enabled]);
+    if (!enabled || safeCallouts.length === 0) return [];
+    if (effectiveMode === 'simultaneous') {
+      return safeCallouts;
+    }
+    if (effectiveMode === 'timed') {
+      return safeCallouts.filter((c) => isCalloutVisibleAtTime(c, currentTime));
+    }
+    // sequential
+    if (seqState.phase !== 'showing' || seqState.activeIndex < 0) {
+      return [];
+    }
+    const active = safeCallouts[seqState.activeIndex];
+    return active ? [active] : [];
+  }, [currentTime, effectiveMode, enabled, safeCallouts, seqState.activeIndex, seqState.phase]);
 
   const visibleIdsKey = visibleCallouts.map((c) => c.id).join(',');
 
@@ -133,14 +251,13 @@ export function SpatialCalloutLayer({
     const ctx = gsap.context(() => {
       gsap.fromTo(
         '[data-spatial-callout]',
-        { opacity: 0, y: 8, scale: 0.96 },
+        { opacity: 0, x: 6 },
         {
           opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.55,
-          stagger: 0.08,
-          ease: 'power3.out',
+          x: 0,
+          duration: 0.3,
+          stagger: 0.06,
+          ease: 'power2.out',
           clearProps: 'transform',
         }
       );
@@ -166,6 +283,7 @@ export function SpatialCalloutLayer({
     <div
       ref={layerRef}
       data-testid="spatial-callout-layer"
+      data-callout-mode={effectiveMode}
       style={boundsStyle}
       className={cn(
         'pointer-events-none absolute z-20',
@@ -179,6 +297,11 @@ export function SpatialCalloutLayer({
           callout={callout}
           accentColor={accentColor}
           isExpanded={expandedId === callout.id}
+          onHoverChange={(hovered) =>
+            setHoveredId((prev) =>
+              hovered ? callout.id : prev === callout.id ? null : prev
+            )
+          }
           onToggle={() =>
             setExpandedId((prev) => (prev === callout.id ? null : callout.id))
           }

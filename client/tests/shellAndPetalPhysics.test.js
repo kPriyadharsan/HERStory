@@ -17,6 +17,7 @@ describe('Global Shell, Preloader & Persistent PetalCanvas Verification', () => 
   let heroBandsMod;
   let bottomHintMod;
   let controllerMod;
+  let calloutLayerMod;
 
   before(async () => {
     vite = await createServer({
@@ -36,6 +37,7 @@ describe('Global Shell, Preloader & Persistent PetalCanvas Verification', () => 
     heroBandsMod = await vite.ssrLoadModule('/src/features/experience/components/HeroAccordionBands.jsx');
     bottomHintMod = await vite.ssrLoadModule('/src/features/experience/components/BottomHintBar.jsx');
     controllerMod = await vite.ssrLoadModule('/src/hooks/useExperienceController.js');
+    calloutLayerMod = await vite.ssrLoadModule('/src/features/experience/components/SpatialCalloutLayer.jsx');
   });
 
   after(async () => {
@@ -203,5 +205,74 @@ describe('Global Shell, Preloader & Persistent PetalCanvas Verification', () => 
     assert.ok(hintHtml.includes('01 — 05'));
     assert.ok(hintHtml.includes('<svg'));
     assert.equal(typeof controllerMod.useExperienceController, 'function');
+  });
+
+  it('renders ChapterStage letterbox split, solid ChapterHud with microSpecs, Chapter III bottom-center overlay with right-shifted caption, and SpatialCalloutLayer modes', () => {
+    const exp = defaultExpMod.HER_EDITORIAL_PRESET;
+
+    // Chapter I: normal letterbox + microSpecs + no gallery badge when gallery empty
+    const ch1Html = renderToStaticMarkup(
+      createElement(chapterStageMod.ChapterStage, {
+        experience: exp,
+        chapters: exp.chapters,
+        chapter: exp.chapters[0],
+        chapterIndex: 0,
+      })
+    );
+    assert.ok(ch1Html.includes('data-testid="chapter-media-stage"'));
+    assert.ok(ch1Html.includes('data-testid="chapter-hud"'));
+    assert.ok(ch1Html.includes('IVORY ORGANZA · SUNRISE LIGHT · JASMINE'));
+    assert.ok(ch1Html.includes('font-serif-editorial text-3xl sm:text-[38px]'));
+    assert.ok(ch1Html.includes('bg-white/[0.12]'));
+    assert.equal(ch1Html.includes('GALLERY ('), false);
+    assert.equal(ch1Html.includes('lg:col-start-2 lg:col-span-2 lg:items-end lg:text-right'), false);
+
+    // Chapter III: bottom-center overlay + right-shifted caption + gallery badge
+    const ch3Html = renderToStaticMarkup(
+      createElement(chapterStageMod.ChapterStage, {
+        experience: exp,
+        chapters: exp.chapters,
+        chapter: exp.chapters[2],
+        chapterIndex: 2,
+      })
+    );
+    assert.ok(ch3Html.includes('data-testid="chapter-display-overlay"'));
+    assert.ok(ch3Html.includes('translate-y-[10%]'));
+    assert.ok(ch3Html.includes('leading-[0.76]'));
+    assert.ok(ch3Html.includes('lg:col-start-2 lg:col-span-2 lg:items-end lg:text-right'));
+    assert.ok(ch3Html.includes('GALLERY (2)'));
+
+    // SpatialCalloutLayer simultaneous & timed modes with refined pill styling
+    const simHtml = renderToStaticMarkup(
+      createElement(calloutLayerMod.SpatialCalloutLayer, {
+        callouts: exp.chapters[1].callouts,
+        calloutMode: 'simultaneous',
+        enabled: true,
+      })
+    );
+    assert.equal(simHtml.match(/data-spatial-callout/g)?.length, 3);
+    assert.ok(simHtml.includes('w-[22px]'));
+    assert.ok(simHtml.includes('bg-[#0A0A0C]/75'));
+
+    const timedHtml = renderToStaticMarkup(
+      createElement(calloutLayerMod.SpatialCalloutLayer, {
+        callouts: exp.chapters[1].callouts,
+        calloutMode: 'timed',
+        currentTime: 3.5,
+        enabled: true,
+      })
+    );
+    assert.equal(timedHtml.match(/data-spatial-callout/g)?.length, 1);
+    assert.ok(timedHtml.includes('Rose Drift'));
+
+    // Sequential mode starts hidden during the 1.2s initial delay
+    const seqInitialHtml = renderToStaticMarkup(
+      createElement(calloutLayerMod.SpatialCalloutLayer, {
+        callouts: exp.chapters[1].callouts,
+        calloutMode: 'sequential',
+        enabled: true,
+      })
+    );
+    assert.equal(seqInitialHtml, '');
   });
 });

@@ -62,6 +62,7 @@ export function ChapterStage({
   onSelectHero,
 }) {
   const stageRef = useRef(null);
+  const mediaStageRef = useRef(null);
   const mediaZoomRef = useRef(null);
   const overlayTitleRef = useRef(null);
   const wheelCooldownRef = useRef(0);
@@ -105,6 +106,11 @@ export function ChapterStage({
     chapter?.mediaType === MEDIA_TYPES.IMAGE_GALLERY ||
     chapter?.mediaType === MEDIA_TYPES.VIDEO_GALLERY;
 
+  const overlayDisplayText =
+    chapter?.overlayDisplayText || experience?.brandWordmark || '';
+  const hasOverlayDisplay = Boolean(chapter?.showOverlayDisplayText && overlayDisplayText);
+  const isBottomCenterOverlay = chapter?.overlayDisplayPosition !== 'center';
+
   // Reset gallery & elapsed timer on chapter switch
   useEffect(() => {
     setIsGalleryOpen(false);
@@ -112,9 +118,9 @@ export function ChapterStage({
     setChapterClock(0);
   }, [chapter?.id]);
 
-  // Measure viewport container for accurate media-relative spatial callout coordinates
+  // Measure Top Media Stage container for accurate media-relative spatial callout coordinates
   useEffect(() => {
-    const el = stageRef.current;
+    const el = mediaStageRef.current;
     if (!el || typeof window === 'undefined') return undefined;
 
     const updateSize = () => {
@@ -168,31 +174,39 @@ export function ChapterStage({
         );
       }
 
-      if (
-        chapter?.showOverlayDisplayText &&
-        chapter?.overlayDisplayText &&
-        resolvedEffects.textReveal &&
-        overlayTitleRef.current
-      ) {
-        gsap.fromTo(
-          overlayTitleRef.current,
-          { opacity: 0, y: 20, scale: 0.96 },
-          {
-            opacity: 0.88,
-            y: 0,
-            scale: 1,
-            duration: 0.8,
-            ease: 'power3.out',
-          }
-        );
+      if (hasOverlayDisplay && resolvedEffects.textReveal && overlayTitleRef.current) {
+        if (isBottomCenterOverlay) {
+          gsap.fromTo(
+            overlayTitleRef.current,
+            { yPercent: 55, opacity: 0 },
+            {
+              yPercent: 0,
+              opacity: 1,
+              duration: 0.6,
+              ease: 'expo.out',
+            }
+          );
+        } else {
+          gsap.fromTo(
+            overlayTitleRef.current,
+            { opacity: 0, y: 20, scale: 0.96 },
+            {
+              opacity: 0.88,
+              y: 0,
+              scale: 1,
+              duration: 0.8,
+              ease: 'power3.out',
+            }
+          );
+        }
       }
     }, stageRef);
 
     return () => ctx.revert();
   }, [
     chapter?.id,
-    chapter?.overlayDisplayText,
-    chapter?.showOverlayDisplayText,
+    hasOverlayDisplay,
+    isBottomCenterOverlay,
     isVideoChapter,
     resolvedEffects.duration,
     resolvedEffects.kenBurns,
@@ -288,71 +302,89 @@ export function ChapterStage({
         }
         touchStartYRef.current = null;
       }}
-      className="relative w-full h-full overflow-hidden bg-[#080808]"
+      className="h-full w-full flex flex-col bg-[#080808] overflow-hidden"
     >
-      {/* Full-bleed Chapter Background Media */}
+      {/* Top Media Stage (Cinema letterbox upper frame) */}
       <div
-        ref={mediaZoomRef}
-        style={{ transformOrigin: effectiveObjectPosition }}
-        className="absolute inset-0 will-change-transform"
+        ref={mediaStageRef}
+        data-testid="chapter-media-stage"
+        className="flex-1 min-h-0 relative overflow-hidden bg-[#080808]"
       >
-        <MediaRenderer
-          media={chapter.primaryMedia}
-          poster={chapter.posterMedia}
-          assetRegistry={assetRegistry}
-          objectFit={effectiveObjectFit}
-          objectPosition={effectiveObjectPosition}
-          cropScale={effectiveCropScale}
-          shouldPlay={!overlaysOpen && !isGalleryOpen}
-          preloadMode="auto"
-          autoPlay
-          loop
-          muted
-          chapterNumber={chapter.chapterNumber || chapterIndex + 1}
-          chapterLabel={chapter.title}
-          onMediaDimensions={setNaturalSize}
-          onTimeUpdate={setChapterClock}
+        <div
+          ref={mediaZoomRef}
+          style={{ transformOrigin: effectiveObjectPosition }}
+          className="absolute inset-0 will-change-transform"
+        >
+          <MediaRenderer
+            media={chapter.primaryMedia}
+            poster={chapter.posterMedia}
+            assetRegistry={assetRegistry}
+            objectFit={effectiveObjectFit}
+            objectPosition={effectiveObjectPosition}
+            cropScale={effectiveCropScale}
+            shouldPlay={!overlaysOpen && !isGalleryOpen}
+            preloadMode="auto"
+            autoPlay
+            loop
+            muted
+            chapterNumber={chapter.chapterNumber || chapterIndex + 1}
+            chapterLabel={chapter.title}
+            onMediaDimensions={setNaturalSize}
+            onTimeUpdate={setChapterClock}
+          />
+        </div>
+
+        {/* Subtle top vignette */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#080808]/60 to-transparent z-10"
+        />
+
+        {/* Optional Editorial Display Overlay (bottom-center default or centered) */}
+        {hasOverlayDisplay ? (
+          isBottomCenterOverlay ? (
+            <div className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-[10%] z-20 px-4">
+              <span
+                ref={overlayTitleRef}
+                data-testid="chapter-display-overlay"
+                style={{
+                  color: themeSettings.accentColor,
+                  fontFamily: 'var(--exp-heading-font, var(--font-display))',
+                }}
+                className="block font-display uppercase text-[clamp(5.2rem,14.5vw,12.5rem)] leading-[0.76] tracking-[0.02em] text-[#F5E027] select-none whitespace-nowrap drop-shadow-[0_4px_20px_rgba(0,0,0,0.4)]"
+              >
+                {overlayDisplayText}
+              </span>
+            </div>
+          ) : (
+            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-6">
+              <span
+                ref={overlayTitleRef}
+                data-testid="chapter-display-overlay"
+                style={{
+                  color: themeSettings.accentColor,
+                  fontFamily: 'var(--exp-heading-font, var(--font-display))',
+                }}
+                className="font-display text-5xl sm:text-7xl md:text-9xl uppercase tracking-tight text-center drop-shadow-[0_10px_30px_rgba(0,0,0,0.6)] select-none"
+              >
+                {overlayDisplayText}
+              </span>
+            </div>
+          )
+        ) : null}
+
+        {/* Floating Spatial Callouts pinned to rendered media bounds */}
+        <SpatialCalloutLayer
+          callouts={chapter.callouts}
+          calloutMode={chapter.calloutMode || 'sequential'}
+          enabled={resolvedEffects.floatingCallouts}
+          currentTime={chapterClock}
+          accentColor={themeSettings.accentColor}
+          mediaBounds={mediaBounds}
         />
       </div>
 
-      {/* Top & bottom cinematic vignettes */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#080808]/70 to-transparent z-10"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-[#080808]/90 via-[#080808]/35 to-transparent z-10"
-      />
-
-      {/* Optional Oversized Editorial Overlay Word */}
-      {chapter.showOverlayDisplayText && chapter.overlayDisplayText ? (
-        <div
-          ref={overlayTitleRef}
-          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-6"
-        >
-          <span
-            style={{
-              color: themeSettings.accentColor,
-              fontFamily: 'var(--exp-heading-font, var(--font-display))',
-            }}
-            className="font-display text-5xl sm:text-7xl md:text-9xl uppercase tracking-tight text-center drop-shadow-[0_10px_30px_rgba(0,0,0,0.6)]"
-          >
-            {chapter.overlayDisplayText}
-          </span>
-        </div>
-      ) : null}
-
-      {/* Floating Spatial Callouts pinned to rendered media bounds */}
-      <SpatialCalloutLayer
-        callouts={chapter.callouts}
-        enabled={resolvedEffects.floatingCallouts}
-        currentTime={chapterClock}
-        accentColor={themeSettings.accentColor}
-        mediaBounds={mediaBounds}
-      />
-
-      {/* Bottom Chapter HUD */}
+      {/* Bottom Solid Cinema HUD */}
       <ChapterHud
         chapter={chapter}
         chapterIndex={chapterIndex}
@@ -360,6 +392,7 @@ export function ChapterStage({
         accentColor={themeSettings.accentColor}
         textReveal={resolvedEffects.textReveal}
         captionAnimation={resolvedEffects.chapterCaptionAnimations}
+        shiftCaptionRight={hasOverlayDisplay && isBottomCenterOverlay}
         overviewLabel={experience?.navigation?.overviewLabel || 'OVERVIEW'}
         galleryCount={showGalleryButton ? galleryItems.length : 0}
         onOpenGallery={() => setIsGalleryOpen(true)}
