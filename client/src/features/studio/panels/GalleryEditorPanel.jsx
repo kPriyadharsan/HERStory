@@ -13,21 +13,24 @@ export function GalleryEditorPanel({
 }) {
   const gallery = experience.gallery || [];
 
-  const handleAddGalleryItem = (media) => {
-    const nextItem = {
-      id: `gal-${Date.now().toString(36)}`,
+  const handleAddGalleryItems = (mediaList) => {
+    const stamp = Date.now().toString(36);
+    const additions = mediaList.map((media, idx) => ({
+      id: `gal-${stamp}-${idx}`,
       assetId: media.assetId || '',
       kind: media.kind === 'video' ? 'video' : 'image',
       format: media.format || 'jpg',
       url: media.url || '',
       caption: '',
       alt: 'Gallery frame',
-    };
+    }));
     onChange((prev) => ({
       ...prev,
-      gallery: [...(prev.gallery || []), nextItem],
+      gallery: [...(prev.gallery || []), ...additions].slice(0, 24),
     }));
   };
+
+  const handleAddGalleryItem = (media) => handleAddGalleryItems([media]);
 
   return (
     <div className="space-y-8 max-w-4xl">
@@ -48,11 +51,13 @@ export function GalleryEditorPanel({
           experienceId={experience.id}
           label={`Experience Gallery (${gallery.length}/24)`}
           kindHint="visual"
+          multiple
           assets={assets}
           onAssetCreated={onAssetUploaded}
           onAssetReplaced={onAssetReplaced}
           onDeleteAsset={onDeleteAsset}
           onApplyMedia={handleAddGalleryItem}
+          onApplyMultipleMedia={handleAddGalleryItems}
         />
 
         {gallery.length === 0 ? (

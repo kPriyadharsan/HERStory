@@ -33,6 +33,11 @@ function parseDurationMs(value, fallbackMs = 7 * 24 * 60 * 60 * 1000) {
   return amount * (multipliers[unit] || 1000);
 }
 
+function parsePositiveInt(value, fallback) {
+  const num = Number(value);
+  return Number.isFinite(num) && num > 0 ? Math.floor(num) : fallback;
+}
+
 const rawJwtSecret = process.env.JWT_SECRET?.trim() || '';
 const isPlaceholderSecret =
   !rawJwtSecret || rawJwtSecret === 'replace_with_a_long_random_secret_string';
@@ -56,6 +61,14 @@ if (isPlaceholderSecret && nodeEnv !== 'test') {
 
 const jwtExpiresIn = process.env.JWT_EXPIRES_IN?.trim() || '7d';
 
+const cloudinaryCloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim() || '';
+const cloudinaryApiKey = process.env.CLOUDINARY_API_KEY?.trim() || '';
+const cloudinaryApiSecret = process.env.CLOUDINARY_API_SECRET?.trim() || '';
+
+const isCloudinaryConfigured = Boolean(
+  cloudinaryCloudName && cloudinaryApiKey && cloudinaryApiSecret
+);
+
 export const env = {
   nodeEnv,
   isProduction,
@@ -66,4 +79,15 @@ export const env = {
   jwtExpiresIn,
   authCookieName: process.env.AUTH_COOKIE_NAME?.trim() || 'ourstory_token',
   cookieMaxAgeMs: parseDurationMs(jwtExpiresIn),
+  cloudinary: {
+    cloudName: cloudinaryCloudName,
+    apiKey: cloudinaryApiKey,
+    apiSecret: cloudinaryApiSecret,
+    configured: isCloudinaryConfigured,
+  },
+  uploadLimits: {
+    imageBytes: parsePositiveInt(process.env.MAX_IMAGE_BYTES, 15 * 1024 * 1024),
+    videoBytes: parsePositiveInt(process.env.MAX_VIDEO_BYTES, 100 * 1024 * 1024),
+    audioBytes: parsePositiveInt(process.env.MAX_AUDIO_BYTES, 25 * 1024 * 1024),
+  },
 };

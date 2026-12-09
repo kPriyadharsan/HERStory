@@ -1,27 +1,24 @@
-import express, { Router } from 'express';
+import { Router } from 'express';
 import {
-  completeUpload,
-  initUpload,
-  listExperienceAssets,
-  removeAsset,
-  streamMediaAsset,
-  uploadChunk,
-  uploadSingle,
+  getExperienceMedia,
+  getMediaAsset,
+  registerUpload,
+  removeMediaAsset,
+  replaceMediaAsset,
+  requestSignature,
 } from '../controllers/mediaController.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
+import { mediaUploadRateLimiter } from '../middleware/rateLimiter.js';
 
 const router = Router();
 
-// Streaming endpoint handles both owner cookie auth and public published experience verification
-router.get('/:id/stream', streamMediaAsset);
-
 router.use(requireAuth);
 
-router.post('/upload', express.json({ limit: '16mb' }), uploadSingle);
-router.post('/uploads/init', initUpload);
-router.post('/uploads/chunk', express.json({ limit: '4mb' }), uploadChunk);
-router.post('/uploads/complete', completeUpload);
-router.get('/assets', listExperienceAssets);
-router.delete('/assets/:id', removeAsset);
+router.post('/signature', mediaUploadRateLimiter, requestSignature);
+router.post('/register', mediaUploadRateLimiter, registerUpload);
+router.get('/experience/:experienceId', getExperienceMedia);
+router.get('/:assetId', getMediaAsset);
+router.delete('/:assetId', removeMediaAsset);
+router.post('/:assetId/replace', mediaUploadRateLimiter, replaceMediaAsset);
 
 export default router;

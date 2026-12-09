@@ -27,3 +27,17 @@ export const apiRateLimiter = rateLimit({
     },
   },
 });
+
+export const mediaUploadRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'UPLOAD_RATE_LIMIT_EXCEEDED',
+      message: 'Too many media upload requests. Please try again shortly.',
+    },
+  },
+});

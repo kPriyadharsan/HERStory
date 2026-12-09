@@ -9,12 +9,7 @@ import {
   createDefaultTheme,
 } from '../features/experience/experienceDefaults.js';
 import { calculateChapterIndices } from '../features/experience/experienceUtils.js';
-
-export function buildMediaStreamUrl(assetId) {
-  if (!assetId) return '';
-  const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
-  return `${apiBase}/media/${assetId}/stream`;
-}
+import { getVideoPosterUrl } from './cloudinaryUrl.js';
 
 export function fromApiExperience(doc) {
   if (!doc || typeof doc !== 'object') return null;
@@ -162,20 +157,23 @@ export function buildAssetRegistryFromAssets(assets = []) {
 
   for (const asset of assets) {
     const assetId = asset?._id || asset?.id;
-    if (!assetId) continue;
+    const url = asset?.secureUrl || asset?.streamUrl || '';
+    if (!assetId || !url) continue;
 
-    const streamUrl = buildMediaStreamUrl(assetId);
     const entry = {
-      url: streamUrl,
-      posterUrl: '',
+      url,
+      posterUrl: asset.resourceType === 'video' ? getVideoPosterUrl(url) : '',
       kind: asset.resourceType || 'image',
       format: asset.format || '',
-      filename: asset.filename || '',
-      bytes: asset.bytes || 0,
+      filename: asset.originalFilename || asset.filename || '',
+      bytes: asset.fileSize || asset.bytes || 0,
       duration: asset.duration || null,
     };
 
     registry[assetId] = entry;
+    if (asset.publicId) {
+      registry[asset.publicId] = entry;
+    }
   }
 
   return registry;

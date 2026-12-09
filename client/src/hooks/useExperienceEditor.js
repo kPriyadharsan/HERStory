@@ -130,18 +130,54 @@ export function useExperienceEditor(experienceId) {
     });
   }, []);
 
-  const replaceAssetInList = useCallback((updatedAsset) => {
-    if (!updatedAsset) return;
-    const updatedId = updatedAsset._id || updatedAsset.id;
-    setAssets((prev) =>
-      prev.map((item) => ((item._id || item.id) === updatedId ? updatedAsset : item))
-    );
-  }, []);
+  const replaceAssetInList = useCallback(
+    (replaceResult) => {
+      const updatedAsset = replaceResult?.asset || replaceResult;
+      const replacedId = replaceResult?.replacedAssetId || updatedAsset?._id || updatedAsset?.id;
+      if (!updatedAsset) return;
 
-  const removeAssetById = useCallback(async (assetId) => {
-    await deleteExperienceAsset(assetId);
-    setAssets((prev) => prev.filter((item) => (item._id || item.id) !== assetId));
-  }, []);
+      const newId = updatedAsset._id || updatedAsset.id;
+      setAssets((prev) => {
+        const filtered = prev.filter((item) => (item._id || item.id) !== replacedId);
+        return [updatedAsset, ...filtered];
+      });
+
+      // Reload experience cleanly so backend-updated Asset ID references match DB
+      if (replacedId && replacedId !== newId && experienceId) {
+        getExperienceById(experienceId)
+          .then((doc) => {
+            const normalized = fromApiExperience(doc);
+            if (normalized) {
+              revisionRef.current += 1;
+              setExperience(normalized);
+              setIsDirty(false);
+            }
+          })
+          .catch(() => {});
+      }
+    },
+    [experienceId]
+  );
+
+  const removeAssetById = useCallback(
+    async (assetId, options = {}) => {
+      const result = await deleteExperienceAsset(assetId, options);
+      setAssets((prev) => prev.filter((item) => (item._id || item.id) !== assetId));
+
+      if (options.force && experienceId) {
+        const doc = await getExperienceById(experienceId);
+        const normalized = fromApiExperience(doc);
+        if (normalized) {
+          revisionRef.current += 1;
+          setExperience(normalized);
+          setIsDirty(false);
+        }
+      }
+
+      return result;
+    },
+    [experienceId]
+  );
 
   const saveNow = useCallback(
     async (overrideExperience = null) => {

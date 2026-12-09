@@ -16,24 +16,45 @@ const assetSchema = new mongoose.Schema(
     },
     provider: {
       type: String,
-      enum: ['gridfs'],
-      default: 'gridfs',
+      enum: ['cloudinary', 'gridfs'],
+      default: 'cloudinary',
     },
+    cloudinaryAssetId: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    publicId: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    secureUrl: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    // Optional legacy reference kept strictly for dry-run / non-destructive migration
     gridfsFileId: {
       type: mongoose.Schema.Types.ObjectId,
-      required: [true, 'GridFS file ID is required.'],
-      index: true,
-    },
-    filename: {
-      type: String,
-      required: [true, 'Filename is required.'],
-      trim: true,
-      maxlength: 255,
+      default: null,
     },
     resourceType: {
       type: String,
       enum: ['image', 'video', 'audio'],
       required: [true, 'Resource type is required.'],
+    },
+    format: {
+      type: String,
+      required: [true, 'Format is required.'],
+      trim: true,
+      lowercase: true,
+    },
+    originalFilename: {
+      type: String,
+      trim: true,
+      maxlength: 255,
+      default: '',
     },
     mimeType: {
       type: String,
@@ -41,11 +62,10 @@ const assetSchema = new mongoose.Schema(
       trim: true,
       lowercase: true,
     },
-    format: {
-      type: String,
-      required: [true, 'Format is required.'],
-      trim: true,
-      lowercase: true,
+    fileSize: {
+      type: Number,
+      required: [true, 'File size is required.'],
+      min: 1,
     },
     width: {
       type: Number,
@@ -59,10 +79,14 @@ const assetSchema = new mongoose.Schema(
       type: Number,
       default: null,
     },
-    bytes: {
+    version: {
       type: Number,
-      required: [true, 'Byte length is required.'],
-      min: 1,
+      default: null,
+    },
+    folder: {
+      type: String,
+      trim: true,
+      default: '',
     },
   },
   {
@@ -72,5 +96,7 @@ const assetSchema = new mongoose.Schema(
 );
 
 assetSchema.index({ ownerId: 1, experienceId: 1, createdAt: -1 });
+assetSchema.index({ experienceId: 1, publicId: 1 });
+assetSchema.index({ publicId: 1 }, { sparse: true });
 
 export const Asset = mongoose.models.Asset || mongoose.model('Asset', assetSchema);

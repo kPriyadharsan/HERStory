@@ -219,19 +219,21 @@ describe('Task 07 Backend Auth, Models & Experience API Acceptance Suite', () =>
     });
     assert.equal(emptyChaptersReject.status, 400);
 
-    // 8. Asset model creation & index presence
+    // 8. Asset model creation & cleanup
     const asset = await Asset.create({
       ownerId: authMe.json.data.user.id,
       experienceId: exp1._id,
-      provider: 'gridfs',
-      gridfsFileId: new mongoose.Types.ObjectId(),
-      filename: 'sample-img.jpg',
+      provider: 'cloudinary',
+      cloudinaryAssetId: 'cld-asset-sample-1',
+      publicId: `ourstory/${authMe.json.data.user.id}/${exp1._id}/images/sample-img`,
+      secureUrl: `https://res.cloudinary.com/demo/image/upload/v1/ourstory/${authMe.json.data.user.id}/${exp1._id}/images/sample-img.jpg`,
+      originalFilename: 'sample-img.jpg',
       resourceType: 'image',
       mimeType: 'image/jpeg',
       format: 'jpg',
       width: 1920,
       height: 1080,
-      bytes: 102400,
+      fileSize: 102400,
     });
     assert.ok(asset._id);
 

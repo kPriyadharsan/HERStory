@@ -167,8 +167,9 @@ export function PublishingPanel({
         <div className="border border-white/12 bg-[#080808] p-4 flex items-start gap-3">
           <AlertTriangle className="w-4 h-4 text-[#F5E027] shrink-0 mt-0.5" />
           <p className="font-ui text-xs text-[#8E8C88] leading-relaxed">
-            Unlisted links can still be shared and opened by anyone who has the URL. Unlisted pages
-            and published media stream URLs are not password-protected or confidential.
+            Unlisted links can still be shared and opened by anyone who has the URL. Ordinary
+            Cloudinary secure URLs and unlisted experience pages are not private, password-protected,
+            or confidential merely because the experience is unlisted.
           </p>
         </div>
 

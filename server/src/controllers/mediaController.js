@@ -1,112 +1,95 @@
-import jwt from 'jsonwebtoken';
-import { env } from '../config/env.js';
-import { verifySessionToken } from '../services/authService.js';
 import {
-  appendUploadChunk,
-  completeChunkedUpload,
+  createSignedUploadAuthorization,
   deleteAssetForOwner,
-  initChunkedUpload,
+  getAssetByIdForOwner,
   listAssetsForExperience,
-  resolveAuthorizedMediaStream,
-  uploadBase64Single,
+  registerCloudinaryUpload,
+  replaceAssetForOwner,
 } from '../services/mediaService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
-export const uploadSingle = asyncHandler(async (req, res) => {
-  const asset = await uploadBase64Single({
-    ownerId: req.user.id,
-    ...(req.body || {}),
-  });
-  res.status(201).json({ success: true, data: { asset } });
-});
+export const requestSignature = asyncHandler(async (req, res) => {
+  const { experienceId, mediaCategory, mimeType, fileSize, originalFilename } =
+    req.body || {};
 
-export const initUpload = asyncHandler(async (req, res) => {
-  const session = await initChunkedUpload({
-    ownerId: req.user.id,
-    ...(req.body || {}),
-  });
-  res.status(201).json({ success: true, data: session });
-});
-
-export const uploadChunk = asyncHandler(async (req, res) => {
-  const { uploadId, chunkIndex, base64Chunk } = req.body || {};
-  const result = await appendUploadChunk({
-    ownerId: req.user.id,
-    uploadId,
-    chunkIndex,
-    base64Chunk,
-  });
-  res.status(200).json({ success: true, data: result });
-});
-
-export const completeUpload = asyncHandler(async (req, res) => {
-  const { uploadId } = req.body || {};
-  const asset = await completeChunkedUpload({
-    ownerId: req.user.id,
-    uploadId,
-  });
-  res.status(201).json({ success: true, data: { asset } });
-});
-
-export const listExperienceAssets = asyncHandler(async (req, res) => {
-  const { experienceId } = req.query;
-  const assets = await listAssetsForExperience({
+  const signaturePayload = await createSignedUploadAuthorization({
     ownerId: req.user.id,
     experienceId,
+    mediaCategory,
+    mimeType,
+    fileSize,
+    originalFilename,
   });
-  res.status(200).json({ success: true, data: { assets } });
+
+  res.status(200).json({
+    success: true,
+    data: signaturePayload,
+  });
 });
 
-export const removeAsset = asyncHandler(async (req, res) => {
+export const registerUpload = asyncHandler(async (req, res) => {
+  const { uploadToken, cloudinaryResult } = req.body || {};
+  const asset = await registerCloudinaryUpload({
+    ownerId: req.user.id,
+    uploadToken,
+    cloudinaryResult,
+  });
+
+  res.status(201).json({
+    success: true,
+    data: { asset },
+  });
+});
+
+export const getExperienceMedia = asyncHandler(async (req, res) => {
+  const assets = await listAssetsForExperience({
+    ownerId: req.user.id,
+    experienceId: req.params.experienceId,
+  });
+
+  res.status(200).json({
+    success: true,
+    data: { assets },
+  });
+});
+
+export const getMediaAsset = asyncHandler(async (req, res) => {
+  const asset = await getAssetByIdForOwner({
+    ownerId: req.user.id,
+    assetId: req.params.assetId,
+  });
+
+  res.status(200).json({
+    success: true,
+    data: { asset },
+  });
+});
+
+export const removeMediaAsset = asyncHandler(async (req, res) => {
+  const force = req.query.force === 'true';
   const result = await deleteAssetForOwner({
     ownerId: req.user.id,
-    assetId: req.params.id,
+    assetId: req.params.assetId,
+    force,
   });
-  res.status(200).json({ success: true, data: result });
+
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
 });
 
-export const streamMediaAsset = asyncHandler(async (req, res, next) => {
-  let viewerUserId = null;
-  const authToken = req.cookies?.[env.authCookieName] || '';
-  if (authToken) {
-    try {
-      const user = await verifySessionToken(authToken);
-      viewerUserId = user.id;
-    } catch {
-      viewerUserId = null;
-    }
-  }
-
-  const hasUnlockForSlug = (slug) => {
-    const viewToken = req.cookies?.[`ourstory_view_${slug}`];
-    if (!viewToken) return false;
-    try {
-      const payload = jwt.verify(viewToken, env.jwtSecret);
-      return payload?.slug === slug && payload?.purpose === 'viewer_unlock';
-    } catch {
-      return false;
-    }
-  };
-
-  const { statusCode, headers, stream } = await resolveAuthorizedMediaStream({
-    assetId: req.params.id,
-    viewerUserId,
-    hasUnlockForSlug,
-    rangeHeader: req.headers.range || '',
+export const replaceMediaAsset = asyncHandler(async (req, res) => {
+  const { uploadToken, cloudinaryResult } = req.body || {};
+  const result = await replaceAssetForOwner({
+    ownerId: req.user.id,
+    assetId: req.params.assetId,
+    uploadToken,
+    cloudinaryResult,
   });
 
-  res.status(statusCode);
-  for (const [key, value] of Object.entries(headers)) {
-    res.setHeader(key, value);
-  }
-
-  stream.on('error', (err) => {
-    if (!res.headersSent) {
-      next(err);
-    } else {
-      res.destroy(err);
-    }
+  res.status(200).json({
+    success: true,
+    data: result,
   });
-
-  stream.pipe(res);
 });

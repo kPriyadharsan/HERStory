@@ -1,9 +1,9 @@
 import { env } from '../config/env.js';
 
 export function errorHandler(err, _req, res, _next) {
-  let statusCode = err.statusCode || 500;
+  let statusCode = err.statusCode || Number(err.http_code || err.error?.http_code) || 500;
   let code = err.code || 'INTERNAL_SERVER_ERROR';
-  let message = err.message || 'An unexpected error occurred.';
+  let message = err.error?.message || err.message || 'An unexpected error occurred.';
   let details = err.details || null;
 
   if (err.name === 'ValidationError') {

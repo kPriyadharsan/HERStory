@@ -1,4 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  getOptimizedImageUrl,
+  getOptimizedVideoUrl,
+  getThumbnailUrl,
+  getVideoPosterUrl,
+} from '../../utils/cloudinaryUrl.js';
 import { cn } from '../../utils/cn.js';
 import { resolveMediaAsset } from './mediaUtils.js';
 
@@ -37,6 +43,7 @@ export function MediaRenderer({
   autoPlay = true,
   shouldPlay = true,
   preloadMode = 'metadata',
+  thumbnail = false,
   loop = true,
   muted = true,
   controls = false,
@@ -74,9 +81,24 @@ export function MediaRenderer({
   const effectivePosterUrl =
     (resolvedPoster && resolvedPoster.resolved && resolvedPoster.url) ||
     resolved.posterUrl ||
+    (resolved.kind === 'video' ? getVideoPosterUrl(resolved.url) : '') ||
     '';
 
-  const hasLoadError = Boolean(resolved.url && erroredUrl === resolved.url);
+  const deliveryUrl = useMemo(() => {
+    if (!resolved.url) return '';
+    if (thumbnail) {
+      return getThumbnailUrl(resolved.url, resolved.kind);
+    }
+    if (resolved.kind === 'video') {
+      return getOptimizedVideoUrl(resolved.url);
+    }
+    if (resolved.kind === 'image') {
+      return getOptimizedImageUrl(resolved.url);
+    }
+    return resolved.url;
+  }, [resolved.kind, resolved.url, thumbnail]);
+
+  const hasLoadError = Boolean(deliveryUrl && erroredUrl === deliveryUrl);
   const canRenderVisualMedia =
     resolved.resolved &&
     !hasLoadError &&
@@ -96,14 +118,14 @@ export function MediaRenderer({
     } else {
       videoEl.pause();
     }
-  }, [autoPlay, canRenderVisualMedia, resolved.kind, resolved.url, shouldPlay]);
+  }, [autoPlay, canRenderVisualMedia, resolved.kind, deliveryUrl, shouldPlay]);
 
   const numeral = formatChapterNumeral(chapterNumber);
   const statusText = getPlaceholderStatusText(resolved, hasLoadError);
 
   const handleElementError = () => {
-    if (resolved.url) {
-      setErroredUrl(resolved.url);
+    if (deliveryUrl) {
+      setErroredUrl(deliveryUrl);
     }
     if (typeof onMediaError === 'function') {
       onMediaError({
@@ -116,9 +138,9 @@ export function MediaRenderer({
   };
 
   const needsCredentials =
-    Boolean(resolved.url) &&
-    resolved.url.startsWith('http') &&
-    resolved.url.includes('/media/');
+    Boolean(deliveryUrl) &&
+    deliveryUrl.startsWith('http') &&
+    deliveryUrl.includes('/media/');
 
   const mediaStyle = {
     objectFit: effectiveObjectFit,
@@ -219,8 +241,8 @@ export function MediaRenderer({
       {resolved.kind === 'video' ? (
         <video
           ref={videoRef}
-          key={resolved.url}
-          src={resolved.url}
+          key={deliveryUrl}
+          src={deliveryUrl}
           poster={effectivePosterUrl || undefined}
           crossOrigin={needsCredentials ? 'use-credentials' : undefined}
           autoPlay={autoPlay && shouldPlay}
@@ -249,8 +271,8 @@ export function MediaRenderer({
         />
       ) : (
         <img
-          key={resolved.url}
-          src={resolved.url}
+          key={deliveryUrl}
+          src={deliveryUrl}
           alt={resolved.alt || chapterLabel || 'OurStory visual chapter'}
           crossOrigin={needsCredentials ? 'use-credentials' : undefined}
           loading="lazy"

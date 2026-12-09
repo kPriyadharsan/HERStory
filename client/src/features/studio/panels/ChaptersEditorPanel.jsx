@@ -112,20 +112,19 @@ export function ChaptersEditorPanel({
     });
   };
 
-  const handleAddGalleryItem = (media) => {
-    if (!activeChapter) return;
-    const nextGallery = [
-      ...(activeChapter.gallery || []),
-      {
-        id: `gal-${Date.now().toString(36)}`,
-        assetId: media.assetId || '',
-        kind: media.kind === 'video' ? 'video' : 'image',
-        format: media.format || 'jpg',
-        url: media.url || '',
-        caption: '',
-        alt: activeChapter.title || 'Gallery frame',
-      },
-    ];
+  const handleAddMultipleGalleryItems = (mediaList) => {
+    if (!activeChapter || !mediaList?.length) return;
+    const stamp = Date.now().toString(36);
+    const additions = mediaList.map((media, idx) => ({
+      id: `gal-${stamp}-${idx}`,
+      assetId: media.assetId || '',
+      kind: media.kind === 'video' ? 'video' : 'image',
+      format: media.format || 'jpg',
+      url: media.url || '',
+      caption: '',
+      alt: activeChapter.title || 'Gallery frame',
+    }));
+    const nextGallery = [...(activeChapter.gallery || []), ...additions].slice(0, 12);
     const nextMediaType =
       activeChapter.mediaType === MEDIA_TYPES.VIDEO
         ? MEDIA_TYPES.VIDEO_GALLERY
@@ -135,6 +134,8 @@ export function ChaptersEditorPanel({
 
     patchChapter({ gallery: nextGallery, mediaType: nextMediaType });
   };
+
+  const handleAddGalleryItem = (media) => handleAddMultipleGalleryItems([media]);
 
   return (
     <div className="space-y-6">
@@ -550,11 +551,13 @@ export function ChaptersEditorPanel({
                 experienceId={experience.id}
                 label={`Chapter Gallery (${activeChapter.gallery?.length || 0}/12)`}
                 kindHint="visual"
+                multiple
                 assets={assets}
                 onAssetCreated={onAssetUploaded}
                 onAssetReplaced={onAssetReplaced}
                 onDeleteAsset={onDeleteAsset}
                 onApplyMedia={handleAddGalleryItem}
+                onApplyMultipleMedia={handleAddMultipleGalleryItems}
               />
 
               {(activeChapter.gallery || []).length > 0 ? (

@@ -4,9 +4,18 @@ import { after, before, describe, it } from 'node:test';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import { createApp } from '../src/app.js';
+import {
+  cloudinary,
+  configureCloudinary,
+  signCloudinaryUpload,
+} from '../src/config/cloudinary.js';
 import { Asset } from '../src/models/Asset.js';
 import { Experience } from '../src/models/Experience.js';
 import { User } from '../src/models/User.js';
+
+const TEST_CLOUD_NAME = 'test-ourstory-pub';
+const TEST_API_KEY = 'test-pub-key';
+const TEST_API_SECRET = 'test-pub-secret';
 
 function extractCookieValue(setCookieHeader, cookieName) {
   if (!setCookieHeader) return '';
@@ -32,12 +41,64 @@ async function requestJson(baseUrl, path, { method = 'GET', body, cookie } = {})
   };
 }
 
-describe('Task 10 Live Preview, Draft Saving, Publishing & Public /e/:slug Flow', () => {
+async function uploadSignedTestImage(baseUrl, cookie, experienceId, filename) {
+  const sigRes = await requestJson(baseUrl, '/api/media/signature', {
+    method: 'POST',
+    cookie,
+    body: {
+      experienceId,
+      mediaCategory: 'image',
+      mimeType: 'image/jpeg',
+      originalFilename: filename,
+      fileSize: 185000,
+    },
+  });
+  assert.equal(sigRes.status, 200);
+  const auth = sigRes.json.data;
+  const version = Math.floor(Date.now() / 1000);
+  const signature = signCloudinaryUpload(
+    { public_id: auth.publicId, version },
+    TEST_API_SECRET
+  );
+  const regRes = await requestJson(baseUrl, '/api/media/register', {
+    method: 'POST',
+    cookie,
+    body: {
+      uploadToken: auth.uploadToken,
+      cloudinaryResult: {
+        asset_id: `cld-${Math.random().toString(36).slice(2, 10)}`,
+        public_id: auth.publicId,
+        version,
+        signature,
+        resource_type: 'image',
+        format: 'jpg',
+        bytes: 185000,
+        width: 1600,
+        height: 900,
+        original_filename: filename.replace(/\.jpg$/, ''),
+        secure_url: `https://res.cloudinary.com/${TEST_CLOUD_NAME}/image/upload/v${version}/${auth.publicId}.jpg`,
+      },
+    },
+  });
+  assert.equal(regRes.status, 201);
+  return regRes.json.data.asset;
+}
+
+describe('Live Preview, Draft Saving, Publishing & Public /e/:slug Cloudinary Flow', () => {
   let mongod;
   let server;
   let baseUrl;
+  let originalDestroy;
 
   before(async () => {
+    configureCloudinary({
+      cloudName: TEST_CLOUD_NAME,
+      apiKey: TEST_API_KEY,
+      apiSecret: TEST_API_SECRET,
+    });
+    originalDestroy = cloudinary.uploader.destroy;
+    cloudinary.uploader.destroy = async () => ({ result: 'ok' });
+
     mongod = await MongoMemoryServer.create();
     await mongoose.connect(mongod.getUri());
     await Promise.all([User.init(), Experience.init(), Asset.init()]);
@@ -49,12 +110,13 @@ describe('Task 10 Live Preview, Draft Saving, Publishing & Public /e/:slug Flow'
   });
 
   after(async () => {
+    cloudinary.uploader.destroy = originalDestroy;
     if (server) await new Promise((resolve) => server.close(resolve));
     await mongoose.disconnect();
     if (mongod) await mongod.stop();
   });
 
-  it('validates mandatory media on publish, avoids slug collisions, serves unlisted noindex & public pages unauthenticated, reflects updates, and unpublishes cleanly', async () => {
+  it('validates mandatory media on publish, avoids slug collisions, serves unlisted noindex & public pages with Cloudinary URLs, reflects updates, and unpublishes cleanly', async () => {
     const regA = await requestJson(baseUrl, '/api/auth/register', {
       method: 'POST',
       body: { name: 'Darshan', email: 'darshan@example.com', password: 'StrongPassword1!' },
@@ -81,22 +143,11 @@ describe('Task 10 Live Preview, Draft Saving, Publishing & Public /e/:slug Flow'
     assert.equal(failPub.status, 400);
     assert.equal(failPub.json.error.code, 'PUBLISH_VALIDATION_FAILED');
 
-    // 2. Upload 5 GridFS media assets and customize all 5 chapters + save as draft
+    // 2. Register 5 Cloudinary media assets and customize all 5 chapters + save as draft
     const uploadedAssets = [];
     for (let i = 0; i < 5; i += 1) {
-      const buf = Buffer.from(`CHAPTER_${i + 1}_MEDIA_BYTES`, 'utf8');
-      const up = await requestJson(baseUrl, '/api/media/upload', {
-        method: 'POST',
-        cookie: cookieA,
-        body: {
-          experienceId: exp._id,
-          filename: `scene-${i + 1}.jpg`,
-          mimeType: 'image/jpeg',
-          base64Data: buf.toString('base64'),
-        },
-      });
-      assert.equal(up.status, 201);
-      uploadedAssets.push(up.json.data.asset);
+      const asset = await uploadSignedTestImage(baseUrl, cookieA, exp._id, `scene-${i + 1}.jpg`);
+      uploadedAssets.push(asset);
     }
 
     const customChapters = exp.chapters.map((ch, idx) => ({
@@ -109,7 +160,7 @@ describe('Task 10 Live Preview, Draft Saving, Publishing & Public /e/:slug Flow'
         assetId: uploadedAssets[idx]._id,
         kind: 'image',
         format: 'jpg',
-        url: uploadedAssets[idx].streamUrl,
+        url: uploadedAssets[idx].secureUrl,
       },
     }));
 
@@ -149,7 +200,7 @@ describe('Task 10 Live Preview, Draft Saving, Publishing & Public /e/:slug Flow'
     assert.equal(pubRes.json.data.experience.privacy.visibility, 'unlisted');
     assert.ok(pubRes.json.data.experience.publishedAt);
 
-    // 5. Unauthenticated recipient fetches published unlisted story + X-Robots-Tag noindex + streams media
+    // 5. Unauthenticated recipient fetches published unlisted story + X-Robots-Tag noindex + Cloudinary HTTPS URLs
     const unauthPublic = await requestJson(
       baseUrl,
       '/api/public/experiences/darshan-special-story'
@@ -157,9 +208,11 @@ describe('Task 10 Live Preview, Draft Saving, Publishing & Public /e/:slug Flow'
     assert.equal(unauthPublic.status, 200);
     assert.equal(unauthPublic.headers.get('x-robots-tag'), 'noindex, nofollow');
     assert.equal(unauthPublic.json.data.experience.chapters[0].title, 'Chapter 1 Custom');
-
-    const unauthMedia = await fetch(`${baseUrl}${uploadedAssets[0].streamUrl}`);
-    assert.equal(unauthMedia.status, 200);
+    assert.ok(
+      unauthPublic.json.data.experience.chapters[0].primaryMedia.url.startsWith(
+        `https://res.cloudinary.com/${TEST_CLOUD_NAME}/`
+      )
+    );
 
     // 6. Second user publishing with colliding slug receives automatic unique suffix
     const regB = await requestJson(baseUrl, '/api/auth/register', {
@@ -174,16 +227,7 @@ describe('Task 10 Live Preview, Draft Saving, Publishing & Public /e/:slug Flow'
       body: { title: 'Another Story' },
     });
     const expB = expBRes.json.data.experience;
-    const upB = await requestJson(baseUrl, '/api/media/upload', {
-      method: 'POST',
-      cookie: cookieB,
-      body: {
-        experienceId: expB._id,
-        filename: 'b.jpg',
-        mimeType: 'image/jpeg',
-        base64Data: Buffer.from('B_IMG').toString('base64'),
-      },
-    });
+    const assetB = await uploadSignedTestImage(baseUrl, cookieB, expB._id, 'b.jpg');
     await requestJson(baseUrl, `/api/experiences/${expB._id}`, {
       method: 'PUT',
       cookie: cookieB,
@@ -193,8 +237,8 @@ describe('Task 10 Live Preview, Draft Saving, Publishing & Public /e/:slug Flow'
             ...expB.chapters[0],
             primaryMedia: {
               ...expB.chapters[0].primaryMedia,
-              assetId: upB.json.data.asset._id,
-              url: upB.json.data.asset.streamUrl,
+              assetId: assetB._id,
+              url: assetB.secureUrl,
             },
           },
         ],
@@ -234,7 +278,7 @@ describe('Task 10 Live Preview, Draft Saving, Publishing & Public /e/:slug Flow'
       'Updated After Publish'
     );
 
-    // 8. Unpublish returns experience to draft and revokes public & unauthenticated media access
+    // 8. Unpublish returns experience to draft and revokes public access
     const unpubRes = await requestJson(baseUrl, `/api/experiences/${exp._id}/unpublish`, {
       method: 'POST',
       cookie: cookieA,
@@ -247,8 +291,5 @@ describe('Task 10 Live Preview, Draft Saving, Publishing & Public /e/:slug Flow'
       '/api/public/experiences/darshan-special-story'
     );
     assert.equal(afterUnpub.status, 404);
-
-    const mediaAfterUnpub = await fetch(`${baseUrl}${uploadedAssets[0].streamUrl}`);
-    assert.equal(mediaAfterUnpub.status, 401);
   });
 });
