@@ -18,6 +18,10 @@ export function errorHandler(err, _req, res, _next) {
     statusCode = 400;
     code = 'INVALID_IDENTIFIER';
     message = `Invalid ${err.path}: ${err.value}`;
+  } else if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
+    statusCode = 401;
+    code = 'INVALID_TOKEN';
+    message = 'Invalid or expired authentication session.';
   } else if (err.code === 11000) {
     statusCode = 409;
     code = 'DUPLICATE_KEY';
