@@ -258,3 +258,5 @@ export function ConfigEngineTestPage() {
     </LayoutShell>
   );
 }
+
+export default ConfigEngineTestPage;

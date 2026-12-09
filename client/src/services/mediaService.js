@@ -111,13 +111,14 @@ function uploadDirectToCloudinary({
   signature,
   folder,
   publicId,
+  uploadPublicId,
   file,
   onProgress,
   signal,
   timeoutMs = DEFAULT_CLOUDINARY_TIMEOUT_MS,
 }) {
   return new Promise((resolve, reject) => {
-    if (!cloudName || !resourceType || !apiKey || !signature || !publicId) {
+    if (!cloudName || !resourceType || !apiKey || !signature || !(uploadPublicId || publicId)) {
       reject(
         createMediaError(
           'Incomplete signed upload authorization received from server.',
@@ -134,7 +135,7 @@ function uploadDirectToCloudinary({
     formData.append('timestamp', String(timestamp));
     formData.append('signature', signature);
     formData.append('folder', folder);
-    formData.append('public_id', publicId);
+    formData.append('public_id', uploadPublicId || publicId);
 
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`);
@@ -324,6 +325,7 @@ export async function uploadFileToExperience({
     signature: auth.signature,
     folder: auth.folder,
     publicId: auth.publicId,
+    uploadPublicId: auth.uploadPublicId,
     file,
     onProgress,
     signal,

@@ -123,7 +123,11 @@ export function MediaUploader({
   };
 
   const uploadBatch = async (files) => {
-    if (!files?.length || !experienceId) return;
+    if (!files?.length) return;
+    if (!experienceId) {
+      setError('Experience ID is missing — wait for workspace to load or refresh.');
+      return;
+    }
 
     const batch = multiple ? files : [files[0]];
     setUploading(true);
@@ -200,7 +204,7 @@ export function MediaUploader({
   };
 
   const handleFileInputChange = async (event) => {
-    const files = event.target.files;
+    const files = Array.from(event.target.files || []);
     event.target.value = '';
     await handleSelectedFiles(files);
   };

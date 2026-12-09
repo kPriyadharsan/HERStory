@@ -282,8 +282,9 @@ function ChapterVideoPanel({
           accept="video/mp4,video/webm,.mp4,.webm"
           className="sr-only"
           onChange={(event) => {
-            handleFiles(event.target.files);
+            const files = Array.from(event.target.files || []);
             event.target.value = '';
+            handleFiles(files);
           }}
         />
 
@@ -411,7 +412,19 @@ export function AdminConfigPage() {
 
   const handleSelectFile = async (chapterId, file) => {
     const activeExp = workspace?.experience;
-    if (!activeExp?._id) return;
+    if (!activeExp?._id) {
+      setUploadStates((prev) => ({
+        ...prev,
+        [chapterId]: {
+          uploading: false,
+          progress: 0,
+          stage: '',
+          error: 'Experience workspace has not finished loading yet. Please refresh and try again.',
+          successMessage: '',
+        },
+      }));
+      return;
+    }
 
     const limits = workspace?.limits || systemStatus?.details?.limits || DEFAULT_ADMIN_VIDEO_LIMITS;
 

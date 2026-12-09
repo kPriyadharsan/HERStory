@@ -140,11 +140,11 @@ export async function createSignedUploadAuthorization({
 
   const { cloudName, apiKey, apiSecret } = getCloudinaryCredentials();
 
-  // Signed upload parameters: Cloudinary validates folder, public_id, and timestamp
+  // Signed upload parameters: Cloudinary prepends `folder` when `folder` + short `public_id` are sent
   const signature = signCloudinaryUpload(
     {
       folder,
-      public_id: publicId,
+      public_id: uniqueId,
       timestamp,
     },
     apiSecret
@@ -172,6 +172,7 @@ export async function createSignedUploadAuthorization({
     timestamp,
     signature,
     folder,
+    uploadPublicId: uniqueId,
     publicId,
     resourceType: config.cloudinaryResourceType,
     mediaCategory: category,

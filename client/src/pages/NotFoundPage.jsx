@@ -26,3 +26,5 @@ export function NotFoundPage() {
     </LayoutShell>
   );
 }
+
+export default NotFoundPage;
