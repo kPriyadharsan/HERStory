@@ -26,31 +26,56 @@ export function EndingEditorPanel({
 
       <div className="border border-white/12 bg-[#0D0D0F] p-6 space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <label className="block space-y-1.5">
-            <span className="font-ui text-[10px] uppercase tracking-[0.18em] text-[#8E8C88]">
-              Headline
-            </span>
-            <input
-              type="text"
-              maxLength={140}
-              value={ending.headline || ''}
-              onChange={(e) => onPatchSection('ending', { headline: e.target.value })}
-              className="w-full bg-[#080808] border border-white/15 px-3 py-2 text-sm text-[#F5F3EE]"
-            />
-          </label>
+          <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <label className="block space-y-1.5">
+              <span className="font-ui text-[10px] uppercase tracking-[0.18em] text-[#8E8C88]">
+                Headline Line 1
+              </span>
+              <input
+                type="text"
+                maxLength={140}
+                value={ending.headlineLine1 ?? ending.headline ?? ''}
+                onChange={(e) =>
+                  onPatchSection('ending', {
+                    headlineLine1: e.target.value,
+                    headline: e.target.value,
+                  })
+                }
+                placeholder="Five looks."
+                className="w-full bg-[#080808] border border-white/15 px-3 py-2 text-sm text-[#F5F3EE]"
+              />
+            </label>
 
-          <label className="block space-y-1.5">
-            <span className="font-ui text-[10px] uppercase tracking-[0.18em] text-[#8E8C88]">
-              Italic Accent Highlight Word
-            </span>
-            <input
-              type="text"
-              maxLength={40}
-              value={ending.accentWord || ''}
-              onChange={(e) => onPatchSection('ending', { accentWord: e.target.value })}
-              className="w-full bg-[#080808] border border-white/15 px-3 py-2 text-sm font-serif-editorial italic text-[#F5E027]"
-            />
-          </label>
+            <label className="block space-y-1.5">
+              <span className="font-ui text-[10px] uppercase tracking-[0.18em] text-[#8E8C88]">
+                Headline Line 2 Prefix
+              </span>
+              <input
+                type="text"
+                maxLength={80}
+                value={ending.headlineLine2Prefix || ''}
+                onChange={(e) =>
+                  onPatchSection('ending', { headlineLine2Prefix: e.target.value })
+                }
+                placeholder="One "
+                className="w-full bg-[#080808] border border-white/15 px-3 py-2 text-sm text-[#F5F3EE]"
+              />
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="font-ui text-[10px] uppercase tracking-[0.18em] text-[#8E8C88]">
+                Italic Accent Word
+              </span>
+              <input
+                type="text"
+                maxLength={40}
+                value={ending.accentWord || ''}
+                onChange={(e) => onPatchSection('ending', { accentWord: e.target.value })}
+                placeholder="her."
+                className="w-full bg-[#080808] border border-white/15 px-3 py-2 text-sm font-serif-editorial italic text-[#F5E027]"
+              />
+            </label>
+          </div>
 
           <label className="sm:col-span-2 block space-y-1.5">
             <span className="font-ui text-[10px] uppercase tracking-[0.18em] text-[#8E8C88]">
@@ -188,17 +213,31 @@ export function EndingEditorPanel({
           ) : null}
         </div>
 
-        <label className="inline-flex items-center gap-2 text-xs text-[#F5F3EE] cursor-pointer pt-2">
-          <input
-            type="checkbox"
-            checked={ending.showDockedThumbnails !== false}
-            onChange={(e) =>
-              onPatchSection('ending', { showDockedThumbnails: e.target.checked })
-            }
-            className="accent-[#F5E027]"
-          />
-          <span>Show vertical chapter thumbnail column on the left</span>
-        </label>
+        <div className="flex flex-col gap-2 pt-2">
+          <label className="inline-flex items-center gap-2 text-xs text-[#F5F3EE] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={ending.showDockedThumbnails !== false}
+              onChange={(e) =>
+                onPatchSection('ending', { showDockedThumbnails: e.target.checked })
+              }
+              className="accent-[#F5E027]"
+            />
+            <span>Show vertical chapter thumbnail column on the left</span>
+          </label>
+
+          <label className="inline-flex items-center gap-2 text-xs text-[#F5F3EE] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={ending.showRevisitThumbnails !== false}
+              onChange={(e) =>
+                onPatchSection('ending', { showRevisitThumbnails: e.target.checked })
+              }
+              className="accent-[#F5E027]"
+            />
+            <span>Show 5-card visual revisit strip at bottom</span>
+          </label>
+        </div>
 
         {/* Final Gallery / Keepsake Media */}
         <div className="border-t border-white/10 pt-5 space-y-4">

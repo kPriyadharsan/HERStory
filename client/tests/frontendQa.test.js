@@ -320,4 +320,123 @@ describe('Task 11 Frontend Configuration, Media QA & Render Verification Suite',
     );
     assert.ok(menuHtml.includes(exp.brandWordmark));
   });
+
+  it('verifies GlobalStage single PetalCanvas, ChapterHud microSpecs/right-shift, EndCardStage dock/revisit strip, defaultExperience presets, and Studio panels', async () => {
+    const globalStageMod = await vite.ssrLoadModule(
+      '/src/features/experience/components/GlobalStage.jsx'
+    );
+    const chapterStageMod = await vite.ssrLoadModule(
+      '/src/features/experience/components/ChapterStage.jsx'
+    );
+    const chapterHudMod = await vite.ssrLoadModule(
+      '/src/features/experience/components/ChapterHud.jsx'
+    );
+    const endCardMod = await vite.ssrLoadModule(
+      '/src/features/experience/components/EndCardStage.jsx'
+    );
+    const chaptersPanelMod = await vite.ssrLoadModule(
+      '/src/features/studio/panels/ChaptersEditorPanel.jsx'
+    );
+    const heroPanelMod = await vite.ssrLoadModule(
+      '/src/features/studio/panels/HeroEditorPanel.jsx'
+    );
+    const endingPanelMod = await vite.ssrLoadModule(
+      '/src/features/studio/panels/EndingEditorPanel.jsx'
+    );
+
+    const exp = defaultsMod.createDefaultExperience();
+
+    // defaultExperience includes per-chapter accentColor, microSpecs, and petals presets
+    assert.deepEqual(
+      exp.chapters.map((ch) => ch.accentColor),
+      ['#E8C56E', '#E898A8', '#F5E027', '#C41E32', '#D4357C']
+    );
+    exp.chapters.forEach((ch) => {
+      assert.ok(Array.isArray(ch.microSpecs) && ch.microSpecs.length >= 2);
+      assert.ok(ch.petals && typeof ch.petals.count === 'number');
+    });
+
+    // GlobalStage mounts persistent PetalCanvas once; ChapterStage & EndCardStage do not duplicate it
+    const globalHtml = renderToStaticMarkup(
+      createElement(globalStageMod.GlobalStage, {
+        experience: exp,
+        chapters: exp.chapters,
+        stage: 'chapter',
+        activeChapterIndex: 0,
+      })
+    );
+    assert.equal(globalHtml.match(/data-testid="petal-canvas"/g)?.length, 1);
+
+    const chHtml = renderToStaticMarkup(
+      createElement(chapterStageMod.ChapterStage, {
+        experience: exp,
+        chapters: exp.chapters,
+        chapter: exp.chapters[0],
+        chapterIndex: 0,
+      })
+    );
+    assert.equal(chHtml.includes('data-testid="petal-canvas"'), false);
+
+    // ChapterHud renders microSpecs and applies right-shifted caption layout when shiftCaptionRight is true
+    const hudHtml = renderToStaticMarkup(
+      createElement(chapterHudMod.ChapterHud, {
+        chapter: exp.chapters[2],
+        chapterIndex: 2,
+        chapters: exp.chapters,
+        shiftCaptionRight: true,
+      })
+    );
+    assert.ok(hudHtml.includes('data-testid="chapter-micro-specs"'));
+    assert.ok(hudHtml.includes('CENTERPIECE · DISPLAY TYPE · GALLERY'));
+    assert.ok(hudHtml.includes('lg:col-start-2 lg:col-span-2 lg:items-end lg:text-right'));
+
+    // EndCardStage renders [data-endcard-dock-target], 5-card revisit strip, and no duplicate PetalCanvas
+    const endHtml = renderToStaticMarkup(
+      createElement(endCardMod.EndCardStage, {
+        experience: exp,
+        chapters: exp.chapters,
+      })
+    );
+    assert.equal(endHtml.includes('data-testid="petal-canvas"'), false);
+    assert.ok(endHtml.includes('data-endcard-dock-target'));
+    assert.ok(endHtml.includes('data-testid="end-card-revisit-strip"'));
+    assert.equal(endHtml.match(/data-end-revisit-card/g)?.length, 5);
+
+    // Updated Studio editor panels render cleanly with new controls
+    const chPanelHtml = renderToStaticMarkup(
+      createElement(chaptersPanelMod.ChaptersEditorPanel, {
+        experience: exp,
+        assets: [],
+        assetRegistry: {},
+        onChange: () => {},
+      })
+    );
+    assert.ok(chPanelHtml.includes('Micro-Spec Tags'));
+    assert.ok(chPanelHtml.includes('Chapter Petals'));
+    assert.ok(chPanelHtml.includes('Callout reveal mode'));
+
+    const heroPanelHtml = renderToStaticMarkup(
+      createElement(heroPanelMod.HeroEditorPanel, {
+        experience: exp,
+        assets: [],
+        assetRegistry: {},
+        onChange: () => {},
+        onPatchSection: () => {},
+      })
+    );
+    assert.ok(heroPanelHtml.includes('Display Title Alignment'));
+    assert.ok(heroPanelHtml.includes('Right Offset (Editorial)'));
+
+    const endingPanelHtml = renderToStaticMarkup(
+      createElement(endingPanelMod.EndingEditorPanel, {
+        experience: exp,
+        assets: [],
+        assetRegistry: {},
+        onPatchSection: () => {},
+      })
+    );
+    assert.ok(endingPanelHtml.includes('Headline Line 1'));
+    assert.ok(endingPanelHtml.includes('Headline Line 2 Prefix'));
+    assert.ok(endingPanelHtml.includes('Show 5-card visual revisit strip at bottom'));
+  });
 });

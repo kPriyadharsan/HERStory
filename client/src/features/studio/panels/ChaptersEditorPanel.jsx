@@ -1,11 +1,15 @@
 import { Copy, GripVertical, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  CALLOUT_MODES,
   CHAPTER_LIMITS,
   CHAPTER_TRANSITIONS,
+  HEX_COLOR_REGEX,
+  MAX_MICRO_SPECS_PER_CHAPTER,
   MEDIA_TYPES,
   OBJECT_FIT_OPTIONS,
   OBJECT_POSITION_OPTIONS,
+  OVERLAY_DISPLAY_POSITIONS,
 } from '../../experience/experienceSchema.js';
 import {
   createChapter,
@@ -16,6 +20,21 @@ import {
 } from '../../experience/experienceUtils.js';
 import { MediaRenderer } from '../../media/MediaRenderer.jsx';
 import { MediaUploadControl } from '../MediaUploadControl.jsx';
+
+const PETAL_INTENSITY_PRESETS = [
+  { key: 'off', label: 'Off', config: { enabled: false, count: 0, windX: 0, windY: 0.4, speed: 0.5 } },
+  { key: 'gentle', label: 'Gentle', config: { enabled: true, count: 14, windX: -0.45, windY: 0.7, speed: 0.85 } },
+  { key: 'breeze', label: 'Breeze', config: { enabled: true, count: 24, windX: -1.1, windY: 0.6, speed: 1.05 } },
+  { key: 'dense', label: 'Dense', config: { enabled: true, count: 42, windX: -2.6, windY: 0.35, speed: 1.45 } },
+];
+
+function resolvePetalPresetKey(petals) {
+  if (!petals || petals.enabled === false || petals.count === 0) return 'off';
+  const count = typeof petals.count === 'number' ? petals.count : 14;
+  if (count >= 32) return 'dense';
+  if (count >= 20) return 'breeze';
+  return 'gentle';
+}
 
 export function ChaptersEditorPanel({
   experience,
@@ -32,6 +51,20 @@ export function ChaptersEditorPanel({
 
   const activeChapter =
     chapters.find((ch) => ch.id === selectedId) || chapters[0] || null;
+
+  const activeChapterId = activeChapter?.id || '';
+  const [microSpecsDraft, setMicroSpecsDraft] = useState(() =>
+    Array.isArray(activeChapter?.microSpecs) ? activeChapter.microSpecs.join(', ') : ''
+  );
+
+  useEffect(() => {
+    const target = chapters.find((ch) => ch.id === activeChapterId);
+    setMicroSpecsDraft(
+      Array.isArray(target?.microSpecs) ? target.microSpecs.join(', ') : ''
+    );
+    // Sync draft only when switching selected chapter
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeChapterId]);
 
   const patchChapter = (patch) => {
     if (!activeChapter) return;
@@ -245,7 +278,13 @@ export function ChaptersEditorPanel({
                 chapterLabel={activeChapter.title}
               />
               {activeChapter.showOverlayDisplayText && activeChapter.overlayDisplayText ? (
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <div
+                  className={`pointer-events-none absolute z-10 ${
+                    activeChapter.overlayDisplayPosition === 'center'
+                      ? 'inset-0 flex items-center justify-center'
+                      : 'bottom-0 left-1/2 -translate-x-1/2 translate-y-[10%]'
+                  }`}
+                >
                   <span
                     style={{
                       color:
@@ -253,7 +292,7 @@ export function ChaptersEditorPanel({
                         experience.theme?.accentColor ||
                         '#F5E027',
                     }}
-                    className="font-display text-5xl uppercase opacity-85"
+                    className="font-display text-5xl uppercase opacity-90 whitespace-nowrap"
                   >
                     {activeChapter.overlayDisplayText}
                   </span>
@@ -296,6 +335,36 @@ export function ChaptersEditorPanel({
                   value={activeChapter.caption || ''}
                   onChange={(e) => patchChapter({ caption: e.target.value })}
                   className="w-full bg-[#080808] border border-white/15 px-3 py-2 text-base font-serif-editorial italic text-[#F5F3EE] focus:outline-none focus:border-[#F5E027]"
+                />
+              </label>
+
+              <label className="sm:col-span-2 block space-y-1">
+                <span className="font-ui text-[10px] uppercase tracking-[0.18em] text-[#8E8C88]">
+                  Micro-Spec Tags (comma-separated, up to {MAX_MICRO_SPECS_PER_CHAPTER})
+                </span>
+                <input
+                  type="text"
+                  value={microSpecsDraft}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setMicroSpecsDraft(nextVal);
+                    const parsed = nextVal
+                      .split(',')
+                      .map((item) => item.trim().toUpperCase())
+                      .filter(Boolean)
+                      .slice(0, MAX_MICRO_SPECS_PER_CHAPTER);
+                    patchChapter({ microSpecs: parsed });
+                  }}
+                  onBlur={() => {
+                    const normalized = microSpecsDraft
+                      .split(',')
+                      .map((item) => item.trim().toUpperCase())
+                      .filter(Boolean)
+                      .slice(0, MAX_MICRO_SPECS_PER_CHAPTER);
+                    setMicroSpecsDraft(normalized.join(', '));
+                  }}
+                  placeholder="IVORY ORGANZA, SUNRISE LIGHT, JASMINE"
+                  className="w-full bg-[#080808] border border-white/15 px-3 py-2 text-xs uppercase tracking-[0.18em] text-[#F5F3EE] focus:outline-none focus:border-[#F5E027]"
                 />
               </label>
             </div>
@@ -413,13 +482,26 @@ export function ChaptersEditorPanel({
                   <div className="flex items-center gap-2">
                     <input
                       type="color"
+                      aria-label="Chapter accent swatch"
                       value={
-                        activeChapter.accentColor ||
-                        experience.theme?.accentColor ||
-                        '#F5E027'
+                        HEX_COLOR_REGEX.test(activeChapter.accentColor || '')
+                          ? activeChapter.accentColor
+                          : experience.theme?.accentColor || '#F5E027'
                       }
                       onChange={(e) => patchChapter({ accentColor: e.target.value })}
-                      className="w-9 h-9 bg-transparent border border-white/15 cursor-pointer"
+                      className="w-9 h-9 bg-transparent border border-white/15 cursor-pointer shrink-0"
+                    />
+                    <input
+                      type="text"
+                      maxLength={7}
+                      aria-label="Chapter accent hex"
+                      value={activeChapter.accentColor || ''}
+                      onChange={(e) => {
+                        const nextHex = e.target.value.trim();
+                        patchChapter({ accentColor: nextHex || null });
+                      }}
+                      placeholder={experience.theme?.accentColor || '#F5E027'}
+                      className="w-24 bg-[#080808] border border-white/15 px-2 py-1.5 font-mono text-xs uppercase text-[#F5F3EE] focus:outline-none focus:border-[#F5E027]"
                     />
                     {activeChapter.accentColor ? (
                       <button
@@ -429,14 +511,12 @@ export function ChaptersEditorPanel({
                       >
                         Reset
                       </button>
-                    ) : (
-                      <span className="text-[10px] text-[#8E8C88]">Inherited</span>
-                    )}
+                    ) : null}
                   </div>
                 </div>
               </div>
 
-              {/* Optional Overlay Word */}
+              {/* Optional Overlay Word & Position */}
               <div className="flex flex-wrap items-center gap-4 pt-1">
                 <label className="inline-flex items-center gap-2 text-xs text-[#F5F3EE] cursor-pointer">
                   <input
@@ -451,26 +531,119 @@ export function ChaptersEditorPanel({
                 </label>
 
                 {activeChapter.showOverlayDisplayText ? (
-                  <input
-                    type="text"
-                    maxLength={24}
-                    value={activeChapter.overlayDisplayText || ''}
-                    onChange={(e) =>
-                      patchChapter({ overlayDisplayText: e.target.value })
-                    }
-                    placeholder="TIMELESS"
-                    className="bg-[#080808] border border-white/15 px-3 py-1.5 text-xs font-display uppercase tracking-wider text-[#F5E027]"
-                  />
+                  <>
+                    <input
+                      type="text"
+                      maxLength={24}
+                      value={activeChapter.overlayDisplayText || ''}
+                      onChange={(e) =>
+                        patchChapter({ overlayDisplayText: e.target.value })
+                      }
+                      placeholder="TIMELESS"
+                      className="bg-[#080808] border border-white/15 px-3 py-1.5 text-xs font-display uppercase tracking-wider text-[#F5E027]"
+                    />
+                    <select
+                      aria-label="Overlay display position"
+                      value={activeChapter.overlayDisplayPosition || 'bottom-center'}
+                      onChange={(e) =>
+                        patchChapter({ overlayDisplayPosition: e.target.value })
+                      }
+                      className="bg-[#080808] border border-white/15 px-2.5 py-1.5 text-xs text-[#F5F3EE]"
+                    >
+                      {OVERLAY_DISPLAY_POSITIONS.map((pos) => (
+                        <option key={pos} value={pos}>
+                          {pos === 'bottom-center' ? 'Bottom Center' : 'Center'}
+                        </option>
+                      ))}
+                    </select>
+                  </>
                 ) : null}
+              </div>
+
+              {/* Per-Chapter Petal Atmosphere */}
+              <div className="border-t border-white/10 pt-4 flex flex-wrap items-center justify-between gap-3">
+                <label className="inline-flex items-center gap-2 text-xs text-[#F5F3EE] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={activeChapter.petals?.enabled !== false && (activeChapter.petals?.count ?? 14) > 0}
+                    onChange={(e) => {
+                      const nextEnabled = e.target.checked;
+                      const currentPetals = activeChapter.petals || {};
+                      patchChapter({
+                        petals: {
+                          ...PETAL_INTENSITY_PRESETS[nextEnabled ? 1 : 0].config,
+                          color: currentPetals.color ?? null,
+                          ...(nextEnabled && (currentPetals.count ?? 0) > 0
+                            ? {
+                                count: currentPetals.count,
+                                windX: currentPetals.windX ?? -0.5,
+                                windY: currentPetals.windY ?? 0.7,
+                                speed: currentPetals.speed ?? 0.9,
+                              }
+                            : {}),
+                          enabled: nextEnabled,
+                        },
+                      });
+                    }}
+                    className="accent-[#F5E027]"
+                  />
+                  <span>Chapter Petals</span>
+                </label>
+
+                <div className="flex items-center gap-1.5">
+                  {PETAL_INTENSITY_PRESETS.map((preset) => {
+                    const activeKey = resolvePetalPresetKey(activeChapter.petals);
+                    const isActive = activeKey === preset.key;
+                    return (
+                      <button
+                        key={preset.key}
+                        type="button"
+                        onClick={() =>
+                          patchChapter({
+                            petals: {
+                              ...preset.config,
+                              color: activeChapter.petals?.color ?? null,
+                            },
+                          })
+                        }
+                        className={`px-2.5 py-1 border font-ui text-[10px] uppercase tracking-[0.14em] cursor-pointer transition-colors ${
+                          isActive
+                            ? 'border-[#F5E027] bg-[#F5E027]/12 text-[#F5E027]'
+                            : 'border-white/12 bg-[#080808] text-[#8E8C88] hover:text-[#F5F3EE]'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
             {/* Spatial Callouts */}
             <div className="border-t border-white/10 pt-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="font-ui text-xs uppercase tracking-[0.18em] text-[#F5F3EE]">
-                  Spatial Callouts ({activeChapter.callouts?.length || 0}/4)
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <span className="font-ui text-xs uppercase tracking-[0.18em] text-[#F5F3EE]">
+                    Spatial Callouts ({activeChapter.callouts?.length || 0}/4)
+                  </span>
+                  <select
+                    aria-label="Callout reveal mode"
+                    value={activeChapter.calloutMode || 'sequential'}
+                    onChange={(e) => patchChapter({ calloutMode: e.target.value })}
+                    className="bg-[#080808] border border-white/15 px-2.5 py-1 text-[11px] text-[#F5F3EE]"
+                  >
+                    {CALLOUT_MODES.map((mode) => (
+                      <option key={mode} value={mode}>
+                        {mode === 'sequential'
+                          ? 'Sequential'
+                          : mode === 'simultaneous'
+                            ? 'Simultaneous'
+                            : 'Timed'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <button
                   type="button"
                   disabled={(activeChapter.callouts?.length || 0) >= 4}

@@ -1,5 +1,8 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
-import { OBJECT_POSITION_OPTIONS } from '../../experience/experienceSchema.js';
+import {
+  HERO_DISPLAY_TITLE_ALIGNS,
+  OBJECT_POSITION_OPTIONS,
+} from '../../experience/experienceSchema.js';
 import { getHeroPreviewMedia, reorderChapters, updateChapter } from '../../experience/experienceUtils.js';
 import { MediaRenderer } from '../../media/MediaRenderer.jsx';
 import { MediaUploadControl } from '../MediaUploadControl.jsx';
@@ -88,19 +91,39 @@ export function HeroEditorPanel({
 
         <label className="block space-y-1.5">
           <span className="font-ui text-[10px] uppercase tracking-[0.18em] text-[#8E8C88]">
-            Expanded Band Height ({Math.round((hero.expandedBandRatio ?? 0.56) * 100)}%)
+            Expanded Band Height ({Math.round((hero.expandedBandRatio ?? 0.58) * 100)}%)
           </span>
           <input
             type="range"
             min="0.35"
             max="0.75"
             step="0.02"
-            value={hero.expandedBandRatio ?? 0.56}
+            value={hero.expandedBandRatio ?? 0.58}
             onChange={(e) =>
               onPatchSection('hero', { expandedBandRatio: Number(e.target.value) })
             }
             className="w-full accent-[#F5E027] mt-2"
           />
+        </label>
+
+        <label className="block space-y-1.5">
+          <span className="font-ui text-[10px] uppercase tracking-[0.18em] text-[#8E8C88]">
+            Display Title Alignment
+          </span>
+          <select
+            aria-label="Hero display title alignment"
+            value={hero.displayTitleAlign || 'right-offset'}
+            onChange={(e) =>
+              onPatchSection('hero', { displayTitleAlign: e.target.value })
+            }
+            className="w-full bg-[#0D0D0F] border border-white/15 px-3 py-2.5 text-xs text-[#F5F3EE] focus:outline-none focus:border-[#F5E027]"
+          >
+            {HERO_DISPLAY_TITLE_ALIGNS.map((align) => (
+              <option key={align} value={align}>
+                {align === 'right-offset' ? 'Right Offset (Editorial)' : 'Centered'}
+              </option>
+            ))}
+          </select>
         </label>
       </div>
 
