@@ -45,6 +45,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+            <Route path="/e/:slug" element={<PublicExperiencePage />} />
             <Route path="/s/:slug" element={<PublicExperiencePage />} />
             <Route path="/experience" element={<ExperienceShellPage />} />
             <Route path="/engine-test" element={<ConfigEngineTestPage />} />

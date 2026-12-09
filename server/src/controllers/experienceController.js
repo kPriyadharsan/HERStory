@@ -3,6 +3,8 @@ import {
   deleteExperienceForOwner,
   getExperienceByIdForOwner,
   listExperiencesByOwner,
+  publishExperienceForOwner,
+  unpublishExperienceForOwner,
   updateExperienceForOwner,
 } from '../services/experienceService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -40,6 +42,26 @@ export const updateExperience = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,
     data: { experience },
+  });
+});
+
+export const publishExperience = asyncHandler(async (req, res) => {
+  const result = await publishExperienceForOwner(
+    req.user.id,
+    req.params.id,
+    req.body || {}
+  );
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
+});
+
+export const unpublishExperience = asyncHandler(async (req, res) => {
+  const result = await unpublishExperienceForOwner(req.user.id, req.params.id);
+  res.status(200).json({
+    success: true,
+    data: result,
   });
 });
 

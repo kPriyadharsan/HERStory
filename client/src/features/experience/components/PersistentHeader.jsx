@@ -13,6 +13,7 @@ export function PersistentHeader({
   audioState = null,
   isMenuOpen = false,
   isAllLooksOpen = false,
+  compactViewport = false,
   onSelectHero,
   onSelectChapter,
   onToggleMenu,
@@ -41,21 +42,28 @@ export function PersistentHeader({
         className
       )}
     >
-      <div className="h-full max-w-[1600px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-3 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-4">
+      <div
+        className={cn(
+          'h-full max-w-[1600px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-3',
+          !compactViewport && 'md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-4'
+        )}
+      >
         <BrandWordmark
           label={experience?.brandWordmark || 'OURSTORY'}
           onClick={onSelectHero}
           isActive={activeChapterIndex === null}
         />
 
-        <div className="hidden md:flex min-w-0 justify-center">
-          <ChapterNavigation
-            chapters={chapters}
-            activeChapterIndex={activeChapterIndex}
-            showRomanNumerals={navConfig.showRomanNumerals !== false}
-            onSelectChapter={onSelectChapter}
-          />
-        </div>
+        {!compactViewport ? (
+          <div className="hidden md:flex min-w-0 justify-center">
+            <ChapterNavigation
+              chapters={chapters}
+              activeChapterIndex={activeChapterIndex}
+              showRomanNumerals={navConfig.showRomanNumerals !== false}
+              onSelectChapter={onSelectChapter}
+            />
+          </div>
+        ) : null}
 
         <HeaderActions
           allLooksLabel={navConfig.allLooksLabel || 'ALL LOOKS'}
@@ -65,6 +73,7 @@ export function PersistentHeader({
           soundOffLabel={navConfig.soundOffLabel || 'SOUND OFF'}
           showMenuButton={navConfig.showMenuButton !== false}
           showAudioToggle={navConfig.showAudioToggle !== false}
+          compactViewport={compactViewport}
           audioState={audioState}
           isAllLooksOpen={isAllLooksOpen}
           isMenuOpen={isMenuOpen}

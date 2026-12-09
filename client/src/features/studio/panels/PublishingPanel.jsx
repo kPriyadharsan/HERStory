@@ -1,15 +1,28 @@
-import { Check, Copy, ExternalLink } from 'lucide-react';
+import { AlertTriangle, Check, Copy, ExternalLink, EyeOff, Globe, Lock } from 'lucide-react';
 import { useState } from 'react';
 
-export function PublishingPanel({ experience, onPatchSection, onSaveAndPublish }) {
+export function PublishingPanel({
+  experience,
+  publishingAction = false,
+  onPatchSection,
+  onPublish,
+  onUnpublish,
+}) {
   const publishing = experience.publishing || {};
   const [copied, setCopied] = useState(false);
 
   const isPublished = publishing.status === 'published';
+  const visibility = isPublished
+    ? publishing.visibility === 'public'
+      ? 'public'
+      : 'unlisted'
+    : 'draft';
+
+  const sharePath = publishing.slug ? `/e/${publishing.slug}` : '/e/';
   const shareUrl =
     typeof window !== 'undefined' && publishing.slug
-      ? `${window.location.origin}/s/${publishing.slug}`
-      : `/s/${publishing.slug || ''}`;
+      ? `${window.location.origin}${sharePath}`
+      : sharePath;
 
   const handleCopy = async () => {
     try {
@@ -21,25 +34,45 @@ export function PublishingPanel({ experience, onPatchSection, onSaveAndPublish }
     }
   };
 
+  const handleSelectVisibility = (nextVisibility) => {
+    if (nextVisibility === 'draft') {
+      onPatchSection('publishing', {
+        status: 'draft',
+        visibility: 'draft',
+        isPublic: false,
+      });
+      return;
+    }
+    onPatchSection('publishing', {
+      status: 'published',
+      visibility: nextVisibility,
+      isPublic: nextVisibility === 'public',
+    });
+  };
+
   return (
     <div className="space-y-8 max-w-3xl">
       <header className="space-y-1 border-b border-white/10 pb-4">
         <p className="font-ui text-[10px] uppercase tracking-[0.24em] text-[#F5E027]">
-          09 · Publishing &amp; Share Link
+          09 · Publishing &amp; Privacy
         </p>
         <h2 className="font-serif-editorial text-3xl text-[#F5F3EE]">
-          URL Slug, Privacy &amp; Launch
+          URL Slug, Visibility &amp; Release
         </h2>
+        <p className="font-ui text-xs text-[#8E8C88]">
+          Publish your experience to generate a shareable recipient link under `/e/:slug`.
+        </p>
       </header>
 
       <div className="border border-white/12 bg-[#0D0D0F] p-6 space-y-6">
+        {/* Custom Slug */}
         <label className="block space-y-1.5">
           <span className="font-ui text-[10px] uppercase tracking-[0.18em] text-[#8E8C88]">
-            Unique Share Slug
+            Unique Experience Slug
           </span>
           <div className="flex items-center border border-white/15 bg-[#080808]">
             <span className="px-3 text-xs font-mono text-[#8E8C88] border-r border-white/10">
-              /s/
+              /e/
             </span>
             <input
               type="text"
@@ -52,99 +85,143 @@ export function PublishingPanel({ experience, onPatchSection, onSaveAndPublish }
                     .replace(/^-+/, ''),
                 })
               }
+              placeholder="special-story"
               className="flex-1 bg-transparent px-3 py-2.5 text-sm font-mono text-[#F5F3EE] focus:outline-none"
             />
           </div>
+          <p className="font-ui text-[11px] text-[#8E8C88]">
+            If another creator already uses this slug, a unique suffix is appended automatically on publish.
+          </p>
         </label>
 
-        {/* Status Toggle */}
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() =>
-              onPatchSection('publishing', { status: 'draft', isPublic: false })
-            }
-            className={`p-4 border text-left cursor-pointer transition-colors ${
-              !isPublished
-                ? 'border-[#F5E027] bg-[#F5E027]/10'
-                : 'border-white/12 bg-[#080808] hover:border-white/30'
-            }`}
-          >
-            <p className="font-ui text-xs uppercase tracking-[0.18em] text-[#F5F3EE]">
-              Draft
-            </p>
-            <p className="font-ui text-[11px] text-[#8E8C88] mt-1">
-              Private to your studio account and authenticated preview.
-            </p>
-          </button>
+        {/* Three Visibility Modes */}
+        <div className="space-y-2.5">
+          <span className="font-ui text-[10px] uppercase tracking-[0.18em] text-[#8E8C88] block">
+            Visibility &amp; Discovery
+          </span>
 
-          <button
-            type="button"
-            onClick={() =>
-              onPatchSection('publishing', { status: 'published', isPublic: true })
-            }
-            className={`p-4 border text-left cursor-pointer transition-colors ${
-              isPublished
-                ? 'border-[#F5E027] bg-[#F5E027]/10'
-                : 'border-white/12 bg-[#080808] hover:border-white/30'
-            }`}
-          >
-            <p className="font-ui text-xs uppercase tracking-[0.18em] text-[#F5E027]">
-              Published
-            </p>
-            <p className="font-ui text-[11px] text-[#8E8C88] mt-1">
-              Live at your unique URL with zero recipient login required.
-            </p>
-          </button>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <button
+              type="button"
+              onClick={() => handleSelectVisibility('draft')}
+              className={`p-4 border text-left cursor-pointer transition-colors space-y-1.5 ${
+                visibility === 'draft'
+                  ? 'border-[#F5E027] bg-[#F5E027]/10'
+                  : 'border-white/12 bg-[#080808] hover:border-white/30'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <Lock className="w-3.5 h-3.5 text-[#F5F3EE]" />
+                <p className="font-ui text-xs uppercase tracking-[0.16em] text-[#F5F3EE]">
+                  Draft
+                </p>
+              </div>
+              <p className="font-ui text-[11px] text-[#8E8C88] leading-snug">
+                Owner only. Accessible in Studio and authenticated preview; `/e/:slug` returns 404.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSelectVisibility('unlisted')}
+              className={`p-4 border text-left cursor-pointer transition-colors space-y-1.5 ${
+                visibility === 'unlisted'
+                  ? 'border-[#F5E027] bg-[#F5E027]/10'
+                  : 'border-white/12 bg-[#080808] hover:border-white/30'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <EyeOff className="w-3.5 h-3.5 text-[#F5E027]" />
+                <p className="font-ui text-xs uppercase tracking-[0.16em] text-[#F5E027]">
+                  Published · Unlisted
+                </p>
+              </div>
+              <p className="font-ui text-[11px] text-[#8E8C88] leading-snug">
+                Accessible via its URL and excluded from search indexing (`noindex`) and public discovery.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSelectVisibility('public')}
+              className={`p-4 border text-left cursor-pointer transition-colors space-y-1.5 ${
+                visibility === 'public'
+                  ? 'border-[#F5E027] bg-[#F5E027]/10'
+                  : 'border-white/12 bg-[#080808] hover:border-white/30'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <Globe className="w-3.5 h-3.5 text-[#F5E027]" />
+                <p className="font-ui text-xs uppercase tracking-[0.16em] text-[#F5E027]">
+                  Published · Public
+                </p>
+              </div>
+              <p className="font-ui text-[11px] text-[#8E8C88] leading-snug">
+                Accessible via its URL and eligible for search engine indexing.
+              </p>
+            </button>
+          </div>
         </div>
 
-        {/* Optional Passcode */}
-        <div className="border-t border-white/10 pt-5 space-y-3">
-          <label className="inline-flex items-center gap-2.5 text-xs text-[#F5F3EE] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={Boolean(publishing.passcodeProtected)}
-              onChange={(e) =>
-                onPatchSection('publishing', { passcodeProtected: e.target.checked })
-              }
-              className="accent-[#F5E027]"
-            />
-            <span>Require a recipient passcode before opening</span>
-          </label>
+        {/* Honest Unlisted Privacy Notice */}
+        <div className="border border-white/12 bg-[#080808] p-4 flex items-start gap-3">
+          <AlertTriangle className="w-4 h-4 text-[#F5E027] shrink-0 mt-0.5" />
+          <p className="font-ui text-xs text-[#8E8C88] leading-relaxed">
+            Unlisted links can still be shared and opened by anyone who has the URL. Unlisted pages
+            and published media stream URLs are not password-protected or confidential.
+          </p>
+        </div>
 
-          {publishing.passcodeProtected ? (
-            <label className="block space-y-1.5 max-w-xs">
-              <span className="font-ui text-[10px] uppercase tracking-[0.18em] text-[#8E8C88]">
-                Set / Update Passcode
+        {/* Publish / Unpublish Action Bar */}
+        <div className="border-t border-white/10 pt-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <span className="font-ui text-[10px] uppercase tracking-[0.18em] text-[#8E8C88] block">
+                Shareable URL
               </span>
-              <input
-                type="text"
-                value={publishing.newPasscode || ''}
-                onChange={(e) =>
-                  onPatchSection('publishing', { newPasscode: e.target.value })
-                }
-                placeholder="e.g. 1024 or special date"
-                className="w-full bg-[#080808] border border-white/15 px-3 py-2 text-xs text-[#F5F3EE]"
-              />
-            </label>
-          ) : null}
-        </div>
+              {experience.publishedAt ? (
+                <span className="font-ui text-[11px] text-[#8E8C88]">
+                  Published {new Date(experience.publishedAt).toLocaleString()}
+                </span>
+              ) : (
+                <span className="font-ui text-[11px] text-[#8E8C88]">
+                  Validates title and chapter media references before publishing.
+                </span>
+              )}
+            </div>
 
-        {/* Share URL Box */}
-        <div className="border-t border-white/10 pt-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-ui text-[10px] uppercase tracking-[0.18em] text-[#8E8C88]">
-              Recipient URL
-            </span>
-            {typeof onSaveAndPublish === 'function' ? (
-              <button
-                type="button"
-                onClick={onSaveAndPublish}
-                className="px-3.5 py-1.5 bg-[#F5E027] text-[#080808] font-ui text-[10px] uppercase tracking-[0.18em] font-semibold cursor-pointer"
-              >
-                Save &amp; Publish Now
-              </button>
-            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              {isPublished && typeof onUnpublish === 'function' ? (
+                <button
+                  type="button"
+                  disabled={publishingAction}
+                  onClick={onUnpublish}
+                  className="px-4 py-2 border border-white/20 font-ui text-[10px] uppercase tracking-[0.18em] text-[#F5F3EE] hover:border-red-400/60 hover:text-red-300 disabled:opacity-50 cursor-pointer"
+                >
+                  Unpublish
+                </button>
+              ) : null}
+
+              {typeof onPublish === 'function' ? (
+                <button
+                  type="button"
+                  disabled={publishingAction}
+                  onClick={() =>
+                    onPublish({
+                      visibility: visibility === 'public' ? 'public' : 'unlisted',
+                      slug: publishing.slug,
+                    })
+                  }
+                  className="px-4 py-2 bg-[#F5E027] text-[#080808] font-ui text-[10px] uppercase tracking-[0.18em] font-semibold disabled:opacity-50 cursor-pointer"
+                >
+                  {publishingAction
+                    ? 'Updating...'
+                    : isPublished
+                      ? 'Update Published Link'
+                      : 'Publish Experience'}
+                </button>
+              ) : null}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 p-3 bg-[#080808] border border-white/15">
@@ -157,17 +234,17 @@ export function PublishingPanel({ experience, onPatchSection, onSaveAndPublish }
               className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-white/15 font-ui text-[10px] uppercase tracking-[0.16em] text-[#F5F3EE] hover:border-[#F5E027] hover:text-[#F5E027] cursor-pointer"
             >
               {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-              <span>{copied ? 'Copied' : 'Copy'}</span>
+              <span>{copied ? 'Copied' : 'Copy URL'}</span>
             </button>
             {isPublished ? (
               <a
-                href={`/s/${publishing.slug}`}
+                href={sharePath}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#F5E027]/50 font-ui text-[10px] uppercase tracking-[0.16em] text-[#F5E027]"
               >
                 <ExternalLink className="w-3 h-3" />
-                <span>Open</span>
+                <span>Open Public Page</span>
               </a>
             ) : null}
           </div>

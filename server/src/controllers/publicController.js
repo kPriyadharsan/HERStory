@@ -37,6 +37,11 @@ export const getPublicExperience = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'Published experience not found.', 'PUBLIC_EXPERIENCE_NOT_FOUND');
   }
 
+  const visibility = doc.privacy?.visibility || (doc.privacy?.isPublic ? 'public' : 'unlisted');
+  if (visibility === 'unlisted') {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  }
+
   if (doc.privacy?.passcodeProtected && !hasValidUnlockCookie(req, slug)) {
     res.status(200).json({
       success: true,

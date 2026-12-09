@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { validateExperience } from '../features/experience/experienceUtils.js';
-import { getExperienceById, updateExperience } from '../services/experienceService.js';
+import {
+  getExperienceById,
+  publishExperience,
+  unpublishExperience,
+  updateExperience,
+} from '../services/experienceService.js';
 import { deleteExperienceAsset, listExperienceAssets } from '../services/mediaService.js';
 import {
   buildAssetRegistryFromAssets,
@@ -15,12 +20,19 @@ export function useExperienceEditor(experienceId) {
   const [assets, setAssets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [publishingAction, setPublishingAction] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [saveError, setSaveError] = useState('');
   const [lastSavedAt, setLastSavedAt] = useState(null);
 
   const autosaveTimerRef = useRef(null);
+  const experienceRef = useRef(null);
+  const revisionRef = useRef(0);
+  const requestSeqRef = useRef(0);
+  const latestResolvedSeqRef = useRef(0);
+
+  experienceRef.current = experience;
 
   useEffect(() => {
     let active = true;
@@ -28,6 +40,10 @@ export function useExperienceEditor(experienceId) {
       window.clearTimeout(autosaveTimerRef.current);
       autosaveTimerRef.current = null;
     }
+
+    revisionRef.current = 0;
+    requestSeqRef.current = 0;
+    latestResolvedSeqRef.current = 0;
 
     setExperience(null);
     setAssets([]);
@@ -72,7 +88,10 @@ export function useExperienceEditor(experienceId) {
   );
 
   const validation = useMemo(
-    () => (experience ? validateExperience(experience) : { valid: true, errors: [], fieldErrors: {} }),
+    () =>
+      experience
+        ? validateExperience(experience)
+        : { valid: true, errors: [], fieldErrors: {} },
     [experience]
   );
 
@@ -81,6 +100,7 @@ export function useExperienceEditor(experienceId) {
       if (!prev) return prev;
       const next = typeof updater === 'function' ? updater(prev) : updater;
       if (next && next !== prev) {
+        revisionRef.current += 1;
         setIsDirty(true);
         setSaveError('');
       }
@@ -130,8 +150,12 @@ export function useExperienceEditor(experienceId) {
         autosaveTimerRef.current = null;
       }
 
-      const target = overrideExperience || experience;
+      const target = overrideExperience || experienceRef.current;
       if (!target || !experienceId) return null;
+
+      const saveRevision = revisionRef.current;
+      requestSeqRef.current += 1;
+      const seq = requestSeqRef.current;
 
       setSaving(true);
       setSaveError('');
@@ -139,20 +163,90 @@ export function useExperienceEditor(experienceId) {
         const payload = toApiExperiencePayload(target);
         const updatedDoc = await updateExperience(experienceId, payload);
         const normalized = fromApiExperience(updatedDoc);
-        setExperience(normalized);
-        setIsDirty(false);
+
+        // Guard against out-of-order responses or newer local edits made while saving
+        if (seq < latestResolvedSeqRef.current) {
+          return normalized;
+        }
+        latestResolvedSeqRef.current = seq;
+
+        if (revisionRef.current === saveRevision) {
+          setExperience(normalized);
+          setIsDirty(false);
+        } else {
+          // Newer local edits exist: keep local state and only sync server timestamps/slug
+          setIsDirty(true);
+        }
+
         setLastSavedAt(normalized.updatedAt || new Date().toISOString());
         return normalized;
       } catch (err) {
+        // Never lose local editor state on API errors
         const detail = Array.isArray(err.details) && err.details[0]?.message;
         setSaveError(detail || err.message || 'Failed to save changes.');
         return null;
       } finally {
-        setSaving(false);
+        if (seq === requestSeqRef.current) {
+          setSaving(false);
+        }
       }
     },
-    [experience, experienceId]
+    [experienceId]
   );
+
+  const publishNow = useCallback(
+    async ({ visibility, slug } = {}) => {
+      if (!experienceRef.current || !experienceId) return null;
+
+      setPublishingAction(true);
+      setSaveError('');
+      try {
+        if (isDirty) {
+          const saved = await saveNow();
+          if (!saved) return null;
+        }
+
+        const result = await publishExperience(experienceId, { visibility, slug });
+        const normalized = fromApiExperience(result.experience);
+        revisionRef.current += 1;
+        setExperience(normalized);
+        setIsDirty(false);
+        setLastSavedAt(normalized.updatedAt || new Date().toISOString());
+        return {
+          experience: normalized,
+          sharePath: result.sharePath || `/e/${normalized.publishing.slug}`,
+        };
+      } catch (err) {
+        const detail = Array.isArray(err.details) && err.details[0]?.message;
+        setSaveError(detail || err.message || 'Could not publish experience.');
+        return null;
+      } finally {
+        setPublishingAction(false);
+      }
+    },
+    [experienceId, isDirty, saveNow]
+  );
+
+  const unpublishNow = useCallback(async () => {
+    if (!experienceRef.current || !experienceId) return null;
+
+    setPublishingAction(true);
+    setSaveError('');
+    try {
+      const result = await unpublishExperience(experienceId);
+      const normalized = fromApiExperience(result.experience);
+      revisionRef.current += 1;
+      setExperience(normalized);
+      setIsDirty(false);
+      setLastSavedAt(normalized.updatedAt || new Date().toISOString());
+      return normalized;
+    } catch (err) {
+      setSaveError(err.message || 'Could not unpublish experience.');
+      return null;
+    } finally {
+      setPublishingAction(false);
+    }
+  }, [experienceId]);
 
   // Debounced autosave when valid edits occur
   useEffect(() => {
@@ -185,6 +279,7 @@ export function useExperienceEditor(experienceId) {
     assetRegistry,
     loading,
     saving,
+    publishingAction,
     isDirty,
     loadError,
     saveError,
@@ -196,6 +291,8 @@ export function useExperienceEditor(experienceId) {
     replaceAssetInList,
     removeAssetById,
     saveNow,
+    publishNow,
+    unpublishNow,
   };
 }
 

@@ -14,6 +14,7 @@ export function HeaderActions({
   soundOffLabel = 'SOUND OFF',
   showMenuButton = true,
   showAudioToggle = true,
+  compactViewport = false,
   audioState = null,
   isAllLooksOpen = false,
   isMenuOpen = false,
@@ -30,7 +31,7 @@ export function HeaderActions({
 
   return (
     <div className={cn('flex items-center gap-2 sm:gap-3 shrink-0', className)}>
-      {showAudioToggle && audioState?.isEnabled ? (
+      {showAudioToggle && audioState?.isEnabled && !compactViewport ? (
         <MusicPlayerControl
           audioState={audioState}
           soundOnLabel={soundOnLabel}
@@ -39,38 +40,40 @@ export function HeaderActions({
         />
       ) : null}
 
-      <button
-        type="button"
-        onClick={onToggleAllLooks}
-        aria-expanded={isAllLooksOpen}
-        aria-controls="all-looks-overlay"
-        style={{
-          color: isAllLooksOpen
-            ? 'var(--exp-accent, #F5E027)'
-            : 'var(--exp-text-primary, #F5F3EE)',
-          borderColor: isAllLooksOpen
-            ? 'var(--exp-accent, #F5E027)'
-            : 'var(--color-border-subtle, rgba(255, 255, 255, 0.10))',
-        }}
-        className={cn(
-          'hidden md:inline-flex items-center gap-2 px-3 py-1.5 border',
-          'font-ui text-[10px] uppercase tracking-[0.18em] whitespace-nowrap',
-          'transition-colors duration-200 cursor-pointer select-none',
-          'hover:border-[var(--exp-accent,#F5E027)] hover:text-[var(--exp-accent,#F5E027)]',
-          'focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--exp-accent,#F5E027)]'
-        )}
-      >
-        <span
-          aria-hidden="true"
-          className="grid grid-cols-2 gap-[2px] w-2.5 h-2.5"
+      {!compactViewport ? (
+        <button
+          type="button"
+          onClick={onToggleAllLooks}
+          aria-expanded={isAllLooksOpen}
+          aria-controls="all-looks-overlay"
+          style={{
+            color: isAllLooksOpen
+              ? 'var(--exp-accent, #F5E027)'
+              : 'var(--exp-text-primary, #F5F3EE)',
+            borderColor: isAllLooksOpen
+              ? 'var(--exp-accent, #F5E027)'
+              : 'var(--color-border-subtle, rgba(255, 255, 255, 0.10))',
+          }}
+          className={cn(
+            'hidden md:inline-flex items-center gap-2 px-3 py-1.5 border',
+            'font-ui text-[10px] uppercase tracking-[0.18em] whitespace-nowrap',
+            'transition-colors duration-200 cursor-pointer select-none',
+            'hover:border-[var(--exp-accent,#F5E027)] hover:text-[var(--exp-accent,#F5E027)]',
+            'focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--exp-accent,#F5E027)]'
+          )}
         >
-          <span className="bg-current opacity-85" />
-          <span className="bg-current opacity-50" />
-          <span className="bg-current opacity-50" />
-          <span className="bg-current opacity-85" />
-        </span>
-        <span>{resolvedAllLooksText}</span>
-      </button>
+          <span
+            aria-hidden="true"
+            className="grid grid-cols-2 gap-[2px] w-2.5 h-2.5"
+          >
+            <span className="bg-current opacity-85" />
+            <span className="bg-current opacity-50" />
+            <span className="bg-current opacity-50" />
+            <span className="bg-current opacity-85" />
+          </span>
+          <span>{resolvedAllLooksText}</span>
+        </button>
+      ) : null}
 
       {showMenuButton ? (
         <button

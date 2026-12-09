@@ -13,6 +13,8 @@ export function GlobalStage({
   assetRegistry = {},
   animateHeroEntrance = true,
   overlaysOpen = false,
+  embedded = false,
+  compactViewport = false,
   activeTransition = null,
   onTransitionMidpoint,
   onTransitionComplete,
@@ -26,7 +28,7 @@ export function GlobalStage({
   children,
 }) {
   useEffect(() => {
-    if (typeof document === 'undefined') return undefined;
+    if (embedded || typeof document === 'undefined') return undefined;
     const previousBodyOverflow = document.body.style.overflow;
     const previousHtmlOverflowX = document.documentElement.style.overflowX;
     document.body.style.overflow = 'hidden';
@@ -36,7 +38,7 @@ export function GlobalStage({
       document.body.style.overflow = previousBodyOverflow;
       document.documentElement.style.overflowX = previousHtmlOverflowX;
     };
-  }, []);
+  }, [embedded]);
 
   const hasValidChapter =
     Number.isInteger(activeChapterIndex) &&
@@ -65,7 +67,10 @@ export function GlobalStage({
         backgroundColor: 'var(--exp-bg, #080808)',
         color: 'var(--exp-text-primary, #F5F3EE)',
       }}
-      className="relative h-[calc(100vh-52px)] mt-[52px] w-full overflow-hidden select-none"
+      className={[
+        'relative mt-[52px] w-full overflow-hidden select-none',
+        embedded ? 'h-[calc(100%-52px)]' : 'h-[calc(100vh-52px)]',
+      ].join(' ')}
     >
       {resolvedStage === 'hero' ? (
         <HeroAccordionBands
@@ -74,6 +79,7 @@ export function GlobalStage({
           assetRegistry={assetRegistry}
           animateEntrance={animateHeroEntrance}
           overlaysOpen={overlaysOpen || isTransitioning}
+          forceTouchMode={compactViewport}
           onEnterChapter={onHeroBandEnter || onSelectChapter}
           onOpenAllLooks={onOpenAllLooks}
         />

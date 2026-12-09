@@ -87,6 +87,48 @@ export async function getExperienceByIdForOwner(ownerId, experienceId) {
   return doc.toObject();
 }
 
+function hasAssignedMediaRef(ref) {
+  if (!ref || typeof ref !== 'object') return false;
+  const url = typeof ref.url === 'string' ? ref.url.trim() : '';
+  const assetId = typeof ref.assetId === 'string' ? ref.assetId.trim() : '';
+  const isPlaceholder = assetId.toLowerCase().startsWith('placeholder-') && !url;
+  return Boolean(url || (assetId && !isPlaceholder));
+}
+
+function validatePublishReadiness(doc) {
+  const details = [];
+  if (!doc.title || !String(doc.title).trim()) {
+    details.push({ field: 'title', message: 'Experience title is required before publishing.' });
+  }
+  if (!Array.isArray(doc.chapters) || doc.chapters.length < 1 || doc.chapters.length > 10) {
+    details.push({ field: 'chapters', message: 'Experience must contain 1 to 10 chapters.' });
+  } else {
+    doc.chapters.forEach((ch, idx) => {
+      if (!ch.title || !String(ch.title).trim()) {
+        details.push({
+          field: `chapters.${idx}.title`,
+          message: `Chapter ${idx + 1} requires a title before publishing.`,
+        });
+      }
+      if (!hasAssignedMediaRef(ch.primaryMedia)) {
+        details.push({
+          field: `chapters.${idx}.primaryMedia`,
+          message: `Chapter ${idx + 1} ("${ch.title || `Scene ${idx + 1}`}") requires an uploaded photo or video before publishing.`,
+        });
+      }
+    });
+  }
+
+  if (details.length > 0) {
+    throw new ApiError(
+      400,
+      details[0].message,
+      'PUBLISH_VALIDATION_FAILED',
+      details
+    );
+  }
+}
+
 export async function updateExperienceForOwner(ownerId, experienceId, rawBody = {}) {
   const doc = await findOwnedExperienceDoc(ownerId, experienceId);
   const sanitized = sanitizeExperiencePayload(rawBody);
@@ -125,11 +167,14 @@ export async function updateExperienceForOwner(ownerId, experienceId, rawBody = 
 
   if (sanitized.privacy && typeof sanitized.privacy === 'object') {
     const currentPrivacy = doc.privacy?.toObject ? doc.privacy.toObject() : doc.privacy || {};
+    const nextVisibility = ['draft', 'unlisted', 'public'].includes(sanitized.privacy.visibility)
+      ? sanitized.privacy.visibility
+      : currentPrivacy.visibility || 'draft';
+
     const nextPrivacy = {
       ...currentPrivacy,
-      ...(typeof sanitized.privacy.isPublic === 'boolean'
-        ? { isPublic: sanitized.privacy.isPublic }
-        : {}),
+      visibility: nextVisibility,
+      isPublic: nextVisibility === 'public',
       ...(typeof sanitized.privacy.passcodeProtected === 'boolean'
         ? { passcodeProtected: sanitized.privacy.passcodeProtected }
         : {}),
@@ -157,7 +202,13 @@ export async function updateExperienceForOwner(ownerId, experienceId, rawBody = 
     doc.status = sanitized.status;
     if (sanitized.status === 'published') {
       doc.publishedAt = doc.publishedAt || new Date();
-      doc.privacy.isPublic = true;
+      if (!doc.privacy.visibility || doc.privacy.visibility === 'draft') {
+        doc.privacy.visibility = sanitized.privacy?.isPublic ? 'public' : 'unlisted';
+      }
+      doc.privacy.isPublic = doc.privacy.visibility === 'public';
+    } else {
+      doc.privacy.visibility = 'draft';
+      doc.privacy.isPublic = false;
     }
   }
 
@@ -167,6 +218,65 @@ export async function updateExperienceForOwner(ownerId, experienceId, rawBody = 
     delete obj.privacy.passcodeHash;
   }
   return obj;
+}
+
+export async function publishExperienceForOwner(ownerId, experienceId, options = {}) {
+  const doc = await findOwnedExperienceDoc(ownerId, experienceId);
+
+  validatePublishReadiness(doc);
+
+  const requestedSlug =
+    typeof options.slug === 'string' && options.slug.trim()
+      ? options.slug.trim().toLowerCase()
+      : doc.slug || doc.title;
+
+  const uniqueSlug = await resolveUniqueSlug(requestedSlug, doc._id);
+  const visibility =
+    options.visibility === 'public'
+      ? 'public'
+      : options.visibility === 'unlisted'
+        ? 'unlisted'
+        : doc.privacy?.visibility === 'public'
+          ? 'public'
+          : 'unlisted';
+
+  doc.slug = uniqueSlug;
+  doc.status = 'published';
+  doc.publishedAt = new Date();
+  doc.privacy = {
+    ...(doc.privacy?.toObject ? doc.privacy.toObject() : doc.privacy || {}),
+    visibility,
+    isPublic: visibility === 'public',
+  };
+
+  await doc.save();
+  const obj = doc.toObject();
+  if (obj.privacy) {
+    delete obj.privacy.passcodeHash;
+  }
+
+  return {
+    experience: obj,
+    sharePath: `/e/${obj.slug}`,
+  };
+}
+
+export async function unpublishExperienceForOwner(ownerId, experienceId) {
+  const doc = await findOwnedExperienceDoc(ownerId, experienceId);
+  doc.status = 'draft';
+  doc.privacy = {
+    ...(doc.privacy?.toObject ? doc.privacy.toObject() : doc.privacy || {}),
+    visibility: 'draft',
+    isPublic: false,
+  };
+
+  await doc.save();
+  const obj = doc.toObject();
+  if (obj.privacy) {
+    delete obj.privacy.passcodeHash;
+  }
+
+  return { experience: obj };
 }
 
 export async function deleteExperienceForOwner(ownerId, experienceId) {

@@ -16,9 +16,10 @@ import {
   Type,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { AssetPickerModal } from '../features/studio/AssetPickerModal.jsx';
+import { LivePreviewModal } from '../features/studio/LivePreviewModal.jsx';
 import { AnimationsEditorPanel } from '../features/studio/panels/AnimationsEditorPanel.jsx';
 import { ChaptersEditorPanel } from '../features/studio/panels/ChaptersEditorPanel.jsx';
 import { EndingEditorPanel } from '../features/studio/panels/EndingEditorPanel.jsx';
@@ -44,11 +45,11 @@ const STUDIO_SECTIONS = [
 
 export function StudioPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
 
   const [activeSection, setActiveSection] = useState('general');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mediaLibraryOpen, setMediaLibraryOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const {
     experience,
@@ -56,6 +57,7 @@ export function StudioPage() {
     assetRegistry,
     loading,
     saving,
+    publishingAction,
     isDirty,
     loadError,
     saveError,
@@ -66,42 +68,12 @@ export function StudioPage() {
     replaceAssetInList,
     removeAssetById,
     saveNow,
+    publishNow,
+    unpublishNow,
   } = useExperienceEditor(id);
 
-  // Ctrl+S / Cmd+S shortcut
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
-        event.preventDefault();
-        if (experience && !saving) {
-          saveNow();
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [experience, saveNow, saving]);
-
-  const handlePreview = async () => {
-    if (isDirty) {
-      const saved = await saveNow();
-      if (!saved) return;
-    }
-    navigate(`/preview/${id}`);
-  };
-
-  const handleSaveAndPublish = async () => {
-    if (!experience) return;
-    const publishedState = {
-      ...experience,
-      publishing: {
-        ...(experience.publishing || {}),
-        status: 'published',
-        isPublic: true,
-      },
-    };
-    applyExperienceUpdate(publishedState);
-    await saveNow(publishedState);
+  const handleOpenPreview = () => {
+    setPreviewOpen(true);
   };
 
   if (loading) {
@@ -209,7 +181,7 @@ export function StudioPage() {
 
           <button
             type="button"
-            onClick={handlePreview}
+            onClick={handleOpenPreview}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 border border-white/15 font-ui text-[10px] uppercase tracking-[0.18em] text-[#F5F3EE] hover:border-[#F5E027] hover:text-[#F5E027] transition-colors cursor-pointer"
           >
             <ExternalLink className="w-3.5 h-3.5" />
@@ -359,8 +331,10 @@ export function StudioPage() {
           {activeSection === 'publishing' ? (
             <PublishingPanel
               experience={experience}
+              publishingAction={publishingAction}
               onPatchSection={patchSection}
-              onSaveAndPublish={handleSaveAndPublish}
+              onPublish={publishNow}
+              onUnpublish={unpublishNow}
             />
           ) : null}
         </main>
@@ -375,6 +349,13 @@ export function StudioPage() {
         onAssetReplaced={replaceAssetInList}
         onDeleteAsset={removeAssetById}
         onClose={() => setMediaLibraryOpen(false)}
+      />
+
+      <LivePreviewModal
+        isOpen={previewOpen}
+        experience={experience}
+        assetRegistry={assetRegistry}
+        onClose={() => setPreviewOpen(false)}
       />
     </div>
   );

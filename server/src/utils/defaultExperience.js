@@ -203,6 +203,7 @@ export function buildDefaultExperienceDocument({ ownerId, title, slug, overrides
       showDockedThumbnails: true,
     },
     privacy: {
+      visibility: 'draft',
       isPublic: false,
       passcodeProtected: false,
       passcodeHash: null,

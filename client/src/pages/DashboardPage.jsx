@@ -7,6 +7,8 @@ import {
   createExperience,
   deleteExperience,
   listExperiences,
+  publishExperience,
+  unpublishExperience,
 } from '../services/experienceService.js';
 import { fromApiExperience } from '../utils/experienceAdapter.js';
 
@@ -40,6 +42,7 @@ export function DashboardPage() {
 
   const [confirmDeleteId, setConfirmDeleteId] = useState('');
   const [deletingId, setDeletingId] = useState('');
+  const [publishingId, setPublishingId] = useState('');
   const [copiedId, setCopiedId] = useState('');
 
   const loadExperiences = useCallback(async () => {
@@ -97,13 +100,35 @@ export function DashboardPage() {
 
   const handleCopyShareUrl = async (exp) => {
     if (!exp?.publishing?.slug) return;
-    const shareUrl = `${window.location.origin}/s/${exp.publishing.slug}`;
+    const shareUrl = `${window.location.origin}/e/${exp.publishing.slug}`;
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopiedId(exp.id);
       window.setTimeout(() => setCopiedId(''), 2200);
     } catch {
       window.prompt('Copy share URL:', shareUrl);
+    }
+  };
+
+  const handleTogglePublish = async (exp) => {
+    setPublishingId(exp.id);
+    setError('');
+    try {
+      const isPublished = exp.publishing?.status === 'published';
+      const result = isPublished
+        ? await unpublishExperience(exp.id)
+        : await publishExperience(exp.id, {
+            visibility: exp.publishing?.visibility === 'public' ? 'public' : 'unlisted',
+          });
+      const updated = fromApiExperience(result.experience);
+      setExperiences((prev) =>
+        prev.map((item) => (item.id === exp.id ? updated : item))
+      );
+    } catch (err) {
+      const detail = Array.isArray(err.details) && err.details[0]?.message;
+      setError(detail || err.message || 'Unable to update publication status.');
+    } finally {
+      setPublishingId('');
     }
   };
 
@@ -301,7 +326,11 @@ export function DashboardPage() {
                             : 'border-white/15 text-[#8E8C88]'
                         }`}
                       >
-                        {isPublished ? 'Published' : 'Draft'}
+                        {isPublished
+                          ? exp.publishing?.visibility === 'public'
+                            ? 'Published · Public'
+                            : 'Published · Unlisted'
+                          : 'Draft'}
                       </span>
                       <span className="font-ui text-[10px] uppercase tracking-[0.18em] text-[#8E8C88]">
                         {exp.chapters?.length || 0} Chapters
@@ -319,7 +348,7 @@ export function DashboardPage() {
 
                     <div className="flex flex-wrap items-center gap-4 text-[11px] font-ui text-[#8E8C88]">
                       <span className="font-mono text-[#F5F3EE]/70">
-                        /s/{exp.publishing?.slug}
+                        /e/{exp.publishing?.slug}
                       </span>
                       <span>Last edited {formatTimestamp(exp.updatedAt)}</span>
                     </div>
@@ -342,6 +371,21 @@ export function DashboardPage() {
                       <ExternalLink className="w-3 h-3" />
                       <span>Preview</span>
                     </Link>
+
+                    <button
+                      type="button"
+                      disabled={publishingId === exp.id}
+                      onClick={() => handleTogglePublish(exp)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-white/15 font-ui text-[10px] uppercase tracking-[0.18em] text-[#F5F3EE] hover:border-[#F5E027] hover:text-[#F5E027] disabled:opacity-45 cursor-pointer"
+                    >
+                      <span>
+                        {publishingId === exp.id
+                          ? 'Updating...'
+                          : isPublished
+                            ? 'Unpublish'
+                            : 'Publish'}
+                      </span>
+                    </button>
 
                     {isPublished ? (
                       <button

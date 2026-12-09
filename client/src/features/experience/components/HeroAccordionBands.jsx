@@ -16,12 +16,14 @@ export function HeroAccordionBands({
   assetRegistry = {},
   animateEntrance = true,
   overlaysOpen = false,
+  forceTouchMode = false,
   onEnterChapter,
   onOpenAllLooks,
 }) {
   const [activeBandIndex, setActiveBandIndex] = useState(null);
   const [enteringIndex, setEnteringIndex] = useState(null);
   const [isTouchMode, setIsTouchMode] = useState(() => {
+    if (forceTouchMode) return true;
     if (typeof window === 'undefined' || !window.matchMedia) return false;
     return window.matchMedia('(hover: none), (pointer: coarse)').matches;
   });
@@ -31,7 +33,16 @@ export function HeroAccordionBands({
   const wordmarkRefs = useRef([]);
   const bottomBarRef = useRef(null);
   const isEnteringRef = useRef(false);
-  const isTouchModeRef = useRef(isTouchMode);
+  const isTouchModeRef = useRef(isTouchMode || forceTouchMode);
+
+  useEffect(() => {
+    const nextTouch =
+      forceTouchMode ||
+      (typeof window !== 'undefined' &&
+        window.matchMedia?.('(hover: none), (pointer: coarse)').matches);
+    isTouchModeRef.current = Boolean(nextTouch);
+    setIsTouchMode(Boolean(nextTouch));
+  }, [forceTouchMode]);
   const touchStartYRef = useRef(null);
   const wheelAccumulatorRef = useRef(0);
 

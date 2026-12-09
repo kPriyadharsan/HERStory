@@ -154,6 +154,7 @@ export function createDefaultPublishing(overrides = {}) {
   return {
     slug: 'our-story',
     status: 'draft',
+    visibility: 'draft',
     isPublic: false,
     passcodeProtected: false,
     ...(overrides && typeof overrides === 'object' ? overrides : {}),

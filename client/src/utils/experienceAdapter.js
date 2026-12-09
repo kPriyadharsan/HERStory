@@ -53,6 +53,13 @@ export function fromApiExperience(doc) {
     publishing: {
       slug: doc.slug || doc.publishing?.slug || 'our-story',
       status: doc.status || doc.publishing?.status || 'draft',
+      visibility:
+        doc.privacy?.visibility ||
+        (doc.status === 'published'
+          ? doc.privacy?.isPublic
+            ? 'public'
+            : 'unlisted'
+          : 'draft'),
       isPublic: Boolean(doc.privacy?.isPublic ?? doc.publishing?.isPublic),
       passcodeProtected: Boolean(
         doc.privacy?.passcodeProtected ?? doc.publishing?.passcodeProtected
@@ -83,8 +90,16 @@ function cleanMediaRefForApi(ref) {
 
 export function toApiExperiencePayload(exp) {
   const publishing = exp?.publishing || {};
+  const resolvedVisibility =
+    publishing.status === 'published'
+      ? publishing.visibility === 'public'
+        ? 'public'
+        : 'unlisted'
+      : 'draft';
+
   const privacy = {
-    isPublic: Boolean(publishing.isPublic || publishing.status === 'published'),
+    visibility: resolvedVisibility,
+    isPublic: resolvedVisibility === 'public',
     passcodeProtected: Boolean(publishing.passcodeProtected),
   };
 

@@ -298,6 +298,11 @@ const experienceSchema = new mongoose.Schema(
       finalMedia: { type: mediaRefSchema, default: null },
     },
     privacy: {
+      visibility: {
+        type: String,
+        enum: ['draft', 'unlisted', 'public'],
+        default: 'draft',
+      },
       isPublic: { type: Boolean, default: false },
       passcodeProtected: { type: Boolean, default: false },
       passcodeHash: { type: String, default: null, select: false },

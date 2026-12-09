@@ -114,6 +114,8 @@ export const HERO_LAYOUTS = Object.freeze(['horizontal-bands']);
 
 export const PUBLISHING_STATUSES = Object.freeze(['draft', 'published']);
 
+export const VISIBILITY_MODES = Object.freeze(['draft', 'unlisted', 'public']);
+
 export const SECONDARY_CTA_MODES = Object.freeze(['chapters', 'letter', 'external', 'none']);
 
 export const RESERVED_SLUGS = Object.freeze([
@@ -304,6 +306,7 @@ export const EXPERIENCE_SCHEMA = Object.freeze({
   publishing: Object.freeze({
     slug: { type: 'string', required: true },
     status: { type: 'enum', values: PUBLISHING_STATUSES, default: 'draft' },
+    visibility: { type: 'enum', values: VISIBILITY_MODES, default: 'draft' },
     isPublic: { type: 'boolean', default: false },
     passcodeProtected: { type: 'boolean', default: false },
   }),

@@ -20,6 +20,16 @@ export async function updateExperience(id, payload) {
   return response.data.experience;
 }
 
+export async function publishExperience(id, payload = {}) {
+  const response = await apiClient.post(`/experiences/${id}/publish`, payload);
+  return response.data;
+}
+
+export async function unpublishExperience(id) {
+  const response = await apiClient.post(`/experiences/${id}/unpublish`);
+  return response.data;
+}
+
 export async function deleteExperience(id) {
   const response = await apiClient.delete(`/experiences/${id}`);
   return response.data;
